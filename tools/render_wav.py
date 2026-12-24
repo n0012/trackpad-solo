@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Acoustic software twin & 4ms-slice haptic synthesizer for trackpad-drum-solo.
+"""Acoustic software twin & 4ms-slice haptic synthesizer for trackpad-solo.
 
 Pure Python 3.11+ standard-library implementation matching swift/DrumSynth.swift
 and swift/HapticEngine.swift 1-to-1:
@@ -976,7 +976,7 @@ def render_score_to_wav(
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Render a trackpad-drum-solo JSON score to an acoustic twin 44.1 kHz mono WAV."
+        description="Render a trackpad-solo JSON score to an acoustic twin 44.1 kHz mono WAV."
     )
     parser.add_argument("score", type=Path, help="Path to score JSON file")
     parser.add_argument("--out", required=True, type=Path, help="Output WAV path")

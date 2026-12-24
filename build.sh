@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds ./trackpad-drum-solo from swift/*.swift (zero third-party dependencies).
+# Builds ./trackpad-solo from swift/*.swift (zero third-party dependencies).
 #
 # Usage:
 #   ./build.sh               Build native binary for this Mac (linker-signed automatically)
@@ -22,14 +22,14 @@ for arg in "$@"; do
             exit 0
             ;;
         *)
-            printf '\n  trackpad-drum-solo: unknown option "%s" (try --universal, --sign, --check, or --help)\n\n' "$arg" >&2
+            printf '\n  trackpad-solo: unknown option "%s" (try --universal, --sign, --check, or --help)\n\n' "$arg" >&2
             exit 64
             ;;
     esac
 done
 
 fail() {
-    printf '\n  trackpad-drum-solo: %s\n\n' "$1" >&2
+    printf '\n  trackpad-solo: %s\n\n' "$1" >&2
     exit 1
 }
 
@@ -85,17 +85,17 @@ if [ "$MODE" = "check" ]; then
 fi
 
 mkdir -p .build
-OUT_BIN="trackpad-drum-solo"
+OUT_BIN="trackpad-solo"
 
 if [ "$MODE" = "universal" ]; then
     echo "building arm64 slice (macOS 12+)..."
-    swiftc "${COMMON_FLAGS[@]}" -target arm64-apple-macos12 "${SOURCES[@]}" -o .build/trackpad-drum-solo-arm64
+    swiftc "${COMMON_FLAGS[@]}" -target arm64-apple-macos12 "${SOURCES[@]}" -o .build/trackpad-solo-arm64
     echo "building x86_64 slice..."
-    if ! swiftc "${COMMON_FLAGS[@]}" -target x86_64-apple-macos12 "${SOURCES[@]}" -o .build/trackpad-drum-solo-x86_64 2>/dev/null; then
+    if ! swiftc "${COMMON_FLAGS[@]}" -target x86_64-apple-macos12 "${SOURCES[@]}" -o .build/trackpad-solo-x86_64 2>/dev/null; then
         echo "  (macOS 12 Intel slice requires full Xcode; falling back to x86_64-apple-macos13)"
-        swiftc "${COMMON_FLAGS[@]}" -target x86_64-apple-macos13 "${SOURCES[@]}" -o .build/trackpad-drum-solo-x86_64
+        swiftc "${COMMON_FLAGS[@]}" -target x86_64-apple-macos13 "${SOURCES[@]}" -o .build/trackpad-solo-x86_64
     fi
-    lipo -create .build/trackpad-drum-solo-arm64 .build/trackpad-drum-solo-x86_64 -output ".build/${OUT_BIN}"
+    lipo -create .build/trackpad-solo-arm64 .build/trackpad-solo-x86_64 -output ".build/${OUT_BIN}"
 else
     echo "building native ${ARCH} binary (macOS ${TARGET_MIN}+)..."
     swiftc "${COMMON_FLAGS[@]}" -target "${ARCH}-apple-macos${TARGET_MIN}" "${SOURCES[@]}" -o ".build/${OUT_BIN}"

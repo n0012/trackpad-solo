@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # mux_recording.sh — ffmpeg post-production helper for single-take Force Touch
-# trackpad drum solo recordings.
+# trackpad-solo recordings.
 #
 # Force Touch trackpad acoustics are quiet (+16 to +34 dB above a quiet room)
 # with energy concentrated in 100 Hz–4 kHz (sweet spot 200 Hz–2 kHz). This script:
@@ -260,7 +260,7 @@ run_cmd() {
 
 [ "$DRY_RUN" = "1" ] || mkdir -p "$OUT_DIR"
 
-echo "▶ trackpad-drum-solo · Recording Post-Production"
+echo "▶ trackpad-solo · Recording Post-Production"
 echo "  video      : $VIDEO_IN"
 echo "  audio      : ${AUDIO_IN:-<camera embedded audio>} (offset: ${AUDIO_OFFSET}s)"
 echo "  trim       : start=${TRIM_START:-0}s | end=${TRIM_END:-full}"

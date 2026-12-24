@@ -12,9 +12,9 @@ Run on macOS (Swift 5.7+ / Xcode Command Line Tools):
 
 ```bash
 ./build.sh
-./trackpad-drum-solo list
-./trackpad-drum-solo voices
-./trackpad-drum-solo play carol-of-the-bells --preview
+./trackpad-solo list
+./trackpad-solo voices
+./trackpad-solo play carol-of-the-bells --preview
 ```
 
 `--preview` plays the exact 19-voice, 4 ms / 6-sine acoustic twin through your speakers or headphones without touching the Taptic Engine. Use it (or `--render-wav renders/preview.wav`) whenever you're auditioning presets or dialing in a Gemini 4 Neon (`gemini-4-neon-high` / `gemini-4-neon-medium`) score generated via `./examples/run-via-agy.sh`.
@@ -44,10 +44,10 @@ Every pane of Force Touch glass has its own resonant peaks and dead spots. If yo
 
 ```bash
 # External USB-C Magic Trackpad (place desk mic 2–4" angled at glass first)
-./trackpad-drum-solo calibrate --external --out glass_profile.json --amp 0.35
+./trackpad-solo calibrate --external --out glass_profile.json --amp 0.35
 
 # Built-in MacBook Pro trackpad
-./trackpad-drum-solo calibrate --out glass_profile.json
+./trackpad-solo calibrate --out glass_profile.json
 ```
 
 What it does:
@@ -79,7 +79,7 @@ Shoot **one continuous uncut take** (4K 16:9 landscape with a little breathing r
 For the strongest single-take proof that nothing is dubbed in post, combine a surface A/B reveal with a real-time finger choke in one completely uncut 9:16 take:
 
 1. Start with the USB-C Magic Trackpad sitting on a **thick folded towel** (or neoprene desk mat) next to bare wood, with the muted Mac screen + green **`SPEAKERS MUTED`** badge visible behind it.
-2. Run `./trackpad-drum-solo play carol-of-the-bells --external --no-voice --slate 5 --require-muted` (head-trim the 5-second countdown in post so the chimes start on frame 1).
+2. Run `./trackpad-solo play carol-of-the-bells --external --no-voice --slate 5 --require-muted` (head-trim the 5-second countdown in post so the chimes start on frame 1).
 3. **`0:06` — Towel to bare wood:** lift and slide the trackpad onto bare wood; viewers immediately hear the tabletop turn into a soundboard. Pull both hands completely away.
 4. **`0:14` — Two-finger glass choke:** gently lay two fingertips flat on the center of the glass for ~1.5–2 seconds — the chimes instantly drop to a muffled whisper — then lift your hand away so they ring straight back out. Zero cuts, zero doubt.
 
@@ -95,26 +95,26 @@ For the strongest single-take proof that nothing is dubbed in post, combine a su
 
 ```bash
 # Public-domain Holiday Glass Bells takes (cleanest for public social videos)
-./trackpad-drum-solo play carol-of-the-bells            --external --no-voice --slate 5 --require-muted
-./trackpad-drum-solo play carol-of-the-bells            --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
-./trackpad-drum-solo play jingle-bells                  --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
-./trackpad-drum-solo play we-wish-you-a-merry-christmas --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
+./trackpad-solo play carol-of-the-bells            --external --no-voice --slate 5 --require-muted
+./trackpad-solo play carol-of-the-bells            --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
+./trackpad-solo play jingle-bells                  --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
+./trackpad-solo play we-wish-you-a-merry-christmas --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
 
 # Optional alternate / local encore: Silver Bells
-./trackpad-drum-solo play silver-bells       --external --no-voice --slate 5 --require-muted
+./trackpad-solo play silver-bells       --external --no-voice --slate 5 --require-muted
 
 # Blue Man Group PVC + linear funk percussion showcase
-./trackpad-drum-solo play blue-man-glass     --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
+./trackpad-solo play blue-man-glass     --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
 ```
 
-*(Shortcut: `./trackpad-drum-solo demo` defaults to `carol-of-the-bells`. Add `--glass glass_profile.json` if you calibrated, or `--no-voice` to skip the 2-second deadpan trackpad-voice cold open. Note: *Silver Bells* (1950) is still under copyright, so *Carol of the Bells* or *Jingle Bells* is the cleanest choice for a public video while *Silver Bells* makes a great local demo/encore and also loads locally in `docs/demo.html` via `Load .json`.)*
+*(Shortcut: `./trackpad-solo demo` defaults to `carol-of-the-bells`. Add `--glass glass_profile.json` if you calibrated, or `--no-voice` to skip the 2-second deadpan trackpad-voice cold open. Note: *Silver Bells* (1950) is still under copyright, so *Carol of the Bells* or *Jingle Bells* is the cleanest choice for a public video while *Silver Bells* makes a great local demo/encore and also loads locally in `docs/demo.html` via `Load .json`.)*
 
 ### Path B — Built-in MacBook Pro Trackpad (drop `--external`)
 
 ```bash
-./trackpad-drum-solo demo                --glass glass_profile.json --max-amp 0.75 --slate 5 --sync-clap --require-muted
-./trackpad-drum-solo play silver-bells   --glass glass_profile.json --max-amp 0.75 --slate 5 --sync-clap --require-muted
-./trackpad-drum-solo play blue-man-glass --glass glass_profile.json --max-amp 0.75 --slate 5 --sync-clap --require-muted
+./trackpad-solo demo                --glass glass_profile.json --max-amp 0.75 --slate 5 --sync-clap --require-muted
+./trackpad-solo play silver-bells   --glass glass_profile.json --max-amp 0.75 --slate 5 --sync-clap --require-muted
+./trackpad-solo play blue-man-glass --glass glass_profile.json --max-amp 0.75 --slate 5 --sync-clap --require-muted
 ```
 
 ### Tuning `--slice-ms` & checking HID latency telemetry
@@ -124,8 +124,8 @@ Live playback locks to `mach_absolute_time()` wall clock and adapts slice spacin
 - **External Magic Trackpad (`--external`):** defaults to `16.0 ms` so `125 Hz` USB-C and `66–90 Hz` Bluetooth HID pipes never back up and stretch tempo.
 - Want tighter USB-C response or extra headroom over noisy Bluetooth? Override explicitly with `--slice-ms`:
   ```bash
-  ./trackpad-drum-solo play carol-of-the-bells --external --slice-ms 12 --require-muted   # brisk USB-C
-  ./trackpad-drum-solo play carol-of-the-bells --external --slice-ms 20 --require-muted   # conservative Bluetooth
+  ./trackpad-solo play carol-of-the-bells --external --slice-ms 12 --require-muted   # brisk USB-C
+  ./trackpad-solo play carol-of-the-bells --external --slice-ms 20 --require-muted   # conservative Bluetooth
   ```
 - Check the summary printed after each run:
   `hid latency: avg X.X ms (max Y.Y ms) · slice Z.Z ms · actual A.As / score B.Bs`
@@ -142,7 +142,7 @@ Live playback locks to `mach_absolute_time()` wall clock and adapts slice spacin
 
 Once you have your raw camera clip (and optional close-mic WAV), run `scripts/mux_recording.sh` to align audio on the `--sync-clap` spike, apply gentle high-pass + compression + loudness normalization tuned for quiet Force Touch glass, and export all three deliverables:
 
-- **`<name>-16x9.mp4`** (1920×1080 landscape) — YouTube & `nicklosier.com/trackpad-drum-solo` embed
+- **`<name>-16x9.mp4`** (1920×1080 landscape) — YouTube & `nicklosier.com/trackpad-solo` embed
 - **`<name>-9x16.mp4`** (1080×1920 vertical) — LinkedIn & YouTube Shorts
 - **`<name>-readme.gif`** (palette-optimized loop) — copy to `assets/demo.gif` for `README.md`
 
@@ -164,7 +164,7 @@ Once you have your raw camera clip (and optional close-mic WAV), run `scripts/mu
 | Symptom | Cause | Fix |
 |---|---|---|
 | `calibrate` records silence or fails with mic permission error | macOS blocked Terminal microphone access | **System Settings → Privacy & Security → Microphone** → toggle ON for your terminal app (Terminal / iTerm2 / Ghostty), quit and reopen the terminal, then re-run `calibrate`. |
-| Gatekeeper or managed-Mac endpoint security restricts `./trackpad-drum-solo` | The binary dynamically loads private `MultitouchSupport.framework`; enterprise-managed Macs often restrict locally compiled or private-framework binaries. | **Do not try to bypass endpoint security.** Run live haptic builds on a personal Mac (with a built-in Force Touch trackpad or an external USB-C Magic Trackpad via `--external`). |
+| Gatekeeper or managed-Mac endpoint security restricts `./trackpad-solo` | The binary dynamically loads private `MultitouchSupport.framework`; enterprise-managed Macs often restrict locally compiled or private-framework binaries. | **Do not try to bypass endpoint security.** Run live haptic builds on a personal Mac (with a built-in Force Touch trackpad or an external USB-C Magic Trackpad via `--external`). |
 | `--require-muted` exits non-zero even though laptop speakers sound quiet | CoreAudio checks the *default* output device — a connected Bluetooth headset, monitor audio, or USB DAC may still be unmuted. | Switch macOS output to Internal Speakers and mute it (or mute the active default output), then retry. |
 | External Magic Trackpad sounds choppy or drifts slightly over Bluetooth | Bluetooth HID polls slower (~66–90 Hz) and has higher jitter than USB-C (~125 Hz). | Connect the Magic Trackpad with a **USB-C cable**, or raise `--slice-ms 20`. Check `hid latency` in the run summary. |
 | Trackpad sounds faint or thin | Desk mat damping, hand touching chassis, or wrong target device. | Set the trackpad bare on a hard wooden desk, keep hands off the glass, and confirm `--external` matches whether you're using an external Magic Trackpad or built-in trackpad. |

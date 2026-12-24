@@ -9,7 +9,7 @@ Closes the loop on the Dec 7, 2026 teaser post (*"creative hack of the day! trac
 
 - **Song & exact command:** *Carol of the Bells* (public domain — recognizable in two seconds, zero Content ID friction):
   ```bash
-  ./trackpad-drum-solo play carol-of-the-bells --external --no-voice --slate 5 --require-muted
+  ./trackpad-solo play carol-of-the-bells --external --no-voice --slate 5 --require-muted
   ```
   *(Head-trim the 5-second countdown in Photos so the chimes start on frame 1.)*
 - **Framing:** Single completely uncut 9:16 vertical phone shot on a bare wooden desk, with a thick folded towel (or desk mat) placed on one side. Keep the Mac screen visible behind the USB-C external Magic Trackpad showing the muted volume icon and the terminal's green `SPEAKERS MUTED` badge.
@@ -44,10 +44,10 @@ Plain code owns all the timing and motor cool-down limits so the hardware stays 
 - **First comment (post within 60 seconds):**
 
   No Mac? Try the interactive trackpad simulator right in your browser, including the towel-vs-wood switch and hold-to-mute glass, alongside the 3-minute plain-English write-up:
-  https://nicklosier.com/trackpad-drum-solo
+  https://nicklosier.com/trackpad-solo
 
   Open-source repo (Carol of the Bells, Jingle Bells, Silver Bells, and the Blue Man Group-style PVC groove, plus a normal speaker preview mode):
-  https://github.com/n0012/trackpad-drum-solo
+  https://github.com/n0012/trackpad-solo
 
   If you run it live on a Mac tonight, bare wood only (desk mats eat half the volume).
 
@@ -60,7 +60,7 @@ Plain code owns all the timing and motor cool-down limits so the hardware stays 
 ## 4. Optional Alternate / Encore: *Silver Bells*
 
 ```bash
-./trackpad-drum-solo play silver-bells --external --no-voice --slate 5 --require-muted
+./trackpad-solo play silver-bells --external --no-voice --slate 5 --require-muted
 ```
 
 *Note:* *Silver Bells* (1950) is still under copyright, so *Carol of the Bells* or *Jingle Bells* (both public domain) is the cleanest choice for the main public video, while *Silver Bells* is a fun optional take or local encore (and also opens locally in the browser demo via the `Load .json` button on `presets/silver-bells.json`).

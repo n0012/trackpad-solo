@@ -370,7 +370,7 @@ final class DrumTUI {
 
         // Header bar
         cv.fillRect(x: 0, y: 0, w: cv.w, h: 1, bg: .panel)
-        let titleText = " TRACKPAD DRUM SOLO · \(s.title.prefix(32))"
+        let titleText = " TRACKPAD SOLO · \(s.title.prefix(32))"
         cv.text(1, 0, titleText, fg: .white, bg: .panel, bold: true)
 
         // Mute proof badge (top right)

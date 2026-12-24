@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# run-via-agy.sh — turnkey Antigravity (`agy`) showcase for trackpad-drum-solo.
+# run-via-agy.sh — turnkey Antigravity (`agy`) showcase for trackpad-solo.
 #
 # Drives `tools/agy_director.py` headlessly:
 #   1. Checks for a calibrated `glass_profile.json` (or optionally runs calibration
@@ -19,7 +19,7 @@
 #   - Python 3.11+ (stdlib only — no pip packages required)
 #   - Antigravity CLI (`agy`) installed + signed in (skipped when --dry-run / DRY_RUN=1):
 #       curl -fsSL https://antigravity.google/cli/install.sh | bash
-#   - Optional (macOS live playback/calibration): `./build.sh` to build `./trackpad-drum-solo`
+#   - Optional (macOS live playback/calibration): `./build.sh` to build `./trackpad-solo`
 #
 # Usage:
 #   ./examples/run-via-agy.sh                                  # default Blue Man PVC + funk brief
@@ -65,7 +65,7 @@ Usage: ./examples/run-via-agy.sh [OPTIONS] [PROMPT]
 
 Options:
   --dry-run             Exercise the entire pipeline without calling live `agy`
-  --calibrate           Run `./trackpad-drum-solo calibrate` first (macOS only)
+  --calibrate           Run `./trackpad-solo calibrate` first (macOS only)
   --external            Target external Magic Trackpad 2+ during calibration & next steps
   --glass <path>        Path to calibrated glass_profile.json
   --rounds <N>          Max compose -> verify -> render -> critique rounds (default: 2)
@@ -162,12 +162,12 @@ if [ "$DRY_RUN" != "1" ]; then
 fi
 
 # Optional Force Touch glass calibration check (built-in or --external Magic Trackpad)
-SWIFT_BIN="$REPO_ROOT/trackpad-drum-solo"
+SWIFT_BIN="$REPO_ROOT/trackpad-solo"
 if [ "$CALIBRATE" = "1" ]; then
   if [ "$(uname -s)" != "Darwin" ]; then
     echo "⚠ --calibrate requires macOS with a Force Touch trackpad; falling back to existing glass profile."
   elif [ ! -x "$SWIFT_BIN" ]; then
-    echo "✗ ./trackpad-drum-solo not built yet. Run ./build.sh first, then re-run --calibrate." >&2
+    echo "✗ ./trackpad-solo not built yet. Run ./build.sh first, then re-run --calibrate." >&2
     exit 1
   else
     CAL_ARGS=(calibrate --out "$GLASS_PROFILE" --amp 0.35)
@@ -186,7 +186,7 @@ if [ ! -f "$GLASS_PROFILE" ]; then
   if [ -f "$DEFAULT_GLASS" ]; then
     echo "ℹ No calibrated glass_profile.json found at $GLASS_PROFILE"
     echo "  Using reference profile: $DEFAULT_GLASS"
-    echo "  (On macOS, run: ./trackpad-drum-solo calibrate --out glass_profile.json [--external])"
+    echo "  (On macOS, run: ./trackpad-solo calibrate --out glass_profile.json [--external])"
     echo
     GLASS_PROFILE="$DEFAULT_GLASS"
   fi
@@ -198,7 +198,7 @@ RUN_DIR="$WORKDIR/agy-run-$RUNSTAMP"
 OUT_SCORE="$WORKDIR/${OUT_NAME}-${RUNSTAMP}.json"
 LOG="$WORKDIR/agy-run-${RUNSTAMP}.log"
 
-echo "▶ trackpad-drum-solo via agy (Antigravity)"
+echo "▶ trackpad-solo via agy (Antigravity)"
 echo "  repo      : $REPO_ROOT"
 echo "  mode      : $([ "$DRY_RUN" = "1" ] && echo "DRY-RUN (no live API calls)" || echo "LIVE ($AG)")"
 echo "  glass     : $GLASS_PROFILE"
@@ -254,10 +254,10 @@ if [ -f "$OUT_WAV" ]; then
   echo "  afplay \"$OUT_WAV\"   # macOS (or open in any audio player)"
 fi
 echo "  # Live speaker/headphone preview through the Swift engine"
-echo "  ./trackpad-drum-solo play \"$OUT_SCORE\" --preview --glass \"$GLASS_PROFILE\""
+echo "  ./trackpad-solo play \"$OUT_SCORE\" --preview --glass \"$GLASS_PROFILE\""
 echo "  # Live performance on an external Magic Trackpad 2+ (mute speakers first!)"
-echo "  ./trackpad-drum-solo play \"$OUT_SCORE\" --external --glass \"$GLASS_PROFILE\" --max-amp $MAX_AMP --slate 5 --sync-clap --require-muted"
+echo "  ./trackpad-solo play \"$OUT_SCORE\" --external --glass \"$GLASS_PROFILE\" --max-amp $MAX_AMP --slate 5 --sync-clap --require-muted"
 echo "  # Or live performance on a MacBook's built-in Force Touch trackpad"
-echo "  ./trackpad-drum-solo play \"$OUT_SCORE\" --glass \"$GLASS_PROFILE\" --max-amp $MAX_AMP --slate 5 --sync-clap --require-muted"
+echo "  ./trackpad-solo play \"$OUT_SCORE\" --glass \"$GLASS_PROFILE\" --max-amp $MAX_AMP --slate 5 --sync-clap --require-muted"
 echo "  # Post-produce your camera + close-mic recording"
 echo "  ./scripts/mux_recording.sh --video take1.mov --audio mic.wav --detect-clap --out-dir \"$WORKDIR\""

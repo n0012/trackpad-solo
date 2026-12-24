@@ -1,5 +1,5 @@
 # Compiled Swift binary & build artifacts
-trackpad-drum-solo
+trackpad-solo
 .build/
 *.dSYM/
 

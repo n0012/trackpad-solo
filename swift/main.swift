@@ -1,19 +1,19 @@
 import Darwin
 import Foundation
 
-// MARK: - CLI Entrypoint (`trackpad-drum-solo`)
+// MARK: - CLI Entrypoint (`trackpad-solo`)
 
 func printUsage() {
     print("""
-    trackpad-drum-solo — Blue Man Group-inspired Force Touch Haptic Drum & PVC-Pipe Kit
+    trackpad-solo — Force Touch Haptic Holiday Bell, PVC-Pipe & Drum Kit
     Mute your Mac. Your trackpad plays 12 percussion voices + 6 PVC tubes + a crystalline bell.
 
     USAGE:
-      trackpad-drum-solo play <slug|score.json> [options]
-      trackpad-drum-solo list                           List all built-in presets from presets/_manifest.json
-      trackpad-drum-solo demo [options]                 Shortcut for presets/carol-of-the-bells.json
-      trackpad-drum-solo calibrate [options]            10s gentle glass resonance calibration
-      trackpad-drum-solo voices [--glass <path>]        List all 19 voice specs (12 drums + 6 PVC + bell)
+      trackpad-solo play <slug|score.json> [options]
+      trackpad-solo list                           List all built-in presets from presets/_manifest.json
+      trackpad-solo demo [options]                 Shortcut for presets/carol-of-the-bells.json
+      trackpad-solo calibrate [options]            10s gentle glass resonance calibration
+      trackpad-solo voices [--glass <path>]        List all 19 voice specs (12 drums + 6 PVC + bell)
 
     PLAY / DEMO OPTIONS:
       --glass <path>        Glass resonance profile JSON (defaults to glass_profile.json / presets/default_glass_profile.json)
@@ -42,7 +42,7 @@ func printUsage() {
 
 func failCLI(_ message: String, code: Int32 = 1) -> Never {
     cleanupHardwareAndTerminal()
-    FileHandle.standardError.write(Data("\n  trackpad-drum-solo: \(message)\n\n".utf8))
+    FileHandle.standardError.write(Data("\n  trackpad-solo: \(message)\n\n".utf8))
     exit(code)
 }
 
@@ -63,7 +63,7 @@ func printVoices(glassPath: String?) {
         s.padding(toLength: w, withPad: " ", startingAt: 0)
     }
     print("")
-    print("  TRACKPAD DRUM SOLO — 19 VOICES (12 PERCUSSION + 6 BLUE MAN PVC TUBES + 1 CRYSTALLINE BELL)")
+    print("  TRACKPAD SOLO — 19 VOICES (12 PERCUSSION + 6 BLUE MAN PVC TUBES + 1 CRYSTALLINE BELL)")
     print("  Glass profile: \(source) (\(profile.deviceModel))")
     print("  ------------------------------------------------------------------------")
     print("  \(pad("VOICE", 12)) \(pad("TYPE", 11)) \(pad("DUR", 6))  \(pad("SPECTRUM", 28))  NOTES")
@@ -88,7 +88,7 @@ func printPresetsList() {
     }
 
     print("")
-    print("  TRACKPAD DRUM SOLO — PRESET LIBRARY (\(manifest.presets.count) presets)")
+    print("  TRACKPAD SOLO — PRESET LIBRARY (\(manifest.presets.count) presets)")
     print("  -----------------------------------------------------------------------------------------------")
     print("  \(pad("SLUG", 22)) \(pad("BPM", 5))  \(pad("STYLE", 32))  DESCRIPTION")
     print("  -----------------------------------------------------------------------------------------------")
@@ -101,9 +101,9 @@ func printPresetsList() {
     print("")
     print("  Play any preset by short slug:")
     let sampleSlug = manifest.presets.first?.slug ?? "carol-of-the-bells"
-    print("    ./trackpad-drum-solo play \(sampleSlug) --external")
-    print("    ./trackpad-drum-solo play jingle-bells --external")
-    print("    ./trackpad-drum-solo play silver-bells --preview")
+    print("    ./trackpad-solo play \(sampleSlug) --external")
+    print("    ./trackpad-solo play jingle-bells --external")
+    print("    ./trackpad-solo play silver-bells --preview")
     print("")
 }
 
@@ -211,7 +211,7 @@ func handlePlayCommand(defaultScorePath: String?, options: [String]) {
     }
 
     guard let requestedScoreArg = scorePath else {
-        failCLI("play requires <slug|score.json>. Example: ./trackpad-drum-solo play carol-of-the-bells --external (or run ./trackpad-drum-solo list)", code: 64)
+        failCLI("play requires <slug|score.json>. Example: ./trackpad-solo play carol-of-the-bells --external (or run ./trackpad-solo list)", code: 64)
     }
     let resolvedScorePath = resolveScorePath(requestedScoreArg)
 

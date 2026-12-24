@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/n0012/trackpad-drum-solo/schema/solo.schema.json",
-  "title": "Trackpad Drum Solo Score",
+  "$id": "https://github.com/n0012/trackpad-solo/schema/solo.schema.json",
+  "title": "Trackpad Solo Score",
   "description": "Declarative score format for Force Touch haptic drum, pitched PVC-pipe, and crystalline bell performances (19 voices: 12 percussion + 6 PVC tubes + 1 bell).",
   "type": "object",
   "additionalProperties": false,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit & integration test suite for the trackpad-drum-solo Python engine.
+"""Unit & integration test suite for the trackpad-solo Python engine.
 
 Validates:
   - schema/solo.schema.json (19 voices: 12 percussion + 6 PVC tubes + 1 crystalline bell) & presets/_manifest.json

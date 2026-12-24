@@ -6,7 +6,7 @@
 
 A couple weeks ago I saw [Sanyam Verma](https://in.linkedin.com/in/sanyam-verma)'s LinkedIn clip of Cody Collier's [`os6/nospeaker`](https://github.com/os6/nospeaker), a clever hack that makes an Apple trackpad play sound even when the computer's speakers are completely muted. I reposted it with a quick dare to myself: *"creative hack of the day! trackpad drum solo up next on my mbp!"*
 
-I play a Roland TD-17 electronic drum kit at home, so my first thought wasn't humming synths or robot voices. I wanted to know if a trackpad could actually hold a drum groove. One evening and a December detour into holiday bells later, the code is open source at [`github.com/n0012/trackpad-drum-solo`](https://github.com/n0012/trackpad-drum-solo).
+I play a Roland TD-17 electronic drum kit at home, so my first thought wasn't humming synths or robot voices. I wanted to know if a trackpad could actually hold a drum groove. One evening and a December detour into holiday bells later, the code is open source at [`github.com/n0012/trackpad-solo`](https://github.com/n0012/trackpad-solo).
 
 > **[INSERT: Single-take video of the muted trackpad playing live (speakers muted on screen, hands off the glass, bare wooden desk audio).]**
 
@@ -39,16 +39,16 @@ Hand-writing 24 bars of drum patterns gets tedious fast. To speed that up, I wir
 Two practical tips if you run it yourself: take the trackpad off any desk mat (pads soak up half the sound; bare wood turns the whole desk into a soundboard), and keep your hands completely off the glass.
 
 ```bash
-git clone https://github.com/n0012/trackpad-drum-solo.git && cd trackpad-drum-solo
+git clone https://github.com/n0012/trackpad-solo.git && cd trackpad-solo
 ./build.sh
-./trackpad-drum-solo play carol-of-the-bells --preview
-./trackpad-drum-solo play carol-of-the-bells --external --require-muted
+./trackpad-solo play carol-of-the-bells --preview
+./trackpad-solo play carol-of-the-bells --external --require-muted
 ```
 
-If you want the audio math, synthesis details, and safety code, everything is documented in the [GitHub README](https://github.com/n0012/trackpad-drum-solo).
+If you want the audio math, synthesis details, and safety code, everything is documented in the [GitHub README](https://github.com/n0012/trackpad-solo).
 
 Built on Cody Collier's [`os6/nospeaker`](https://github.com/os6/nospeaker) (MIT), sparked by [Sanyam Verma](https://in.linkedin.com/in/sanyam-verma), and borrowing the safety habits from [`reachy-beat-robots`](https://huggingface.co/spaces/n0012/reachy-beat-robots) / [Pollen Robotics](https://github.com/pollen-robotics/reachy_mini).
 
 ---
 
-*MIT Licensed · [github.com/n0012/trackpad-drum-solo](https://github.com/n0012/trackpad-drum-solo) · Views are my own and do not represent any employer.*
+*MIT Licensed · [github.com/n0012/trackpad-solo](https://github.com/n0012/trackpad-solo) · Views are my own and do not represent any employer.*

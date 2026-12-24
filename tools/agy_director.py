@@ -7,7 +7,7 @@ Stdlib-only Python 3.11+ pipeline:
      to compose a score JSON matching `schema/solo.schema.json`.
   3. Extracts JSON and validates deterministically with `tools/verify_score.py`
      (feeding exact schema/thermal errors back to `agy` if repair is needed).
-  4. Renders a 44.1 kHz 16-bit mono acoustic twin WAV via `./trackpad-drum-solo`
+  4. Renders a 44.1 kHz 16-bit mono acoustic twin WAV via `./trackpad-solo`
      (if compiled on macOS) or `tools/render_wav.py`, plus acoustic + thermal telemetry.
   5. Invokes `agy -p` with `prompts/audio_critic.md` + absolute path to the WAV +
      telemetry JSON for multimodal critique.
@@ -685,7 +685,7 @@ def run_render_wav(
     verify_result: dict[str, Any],
 ) -> tuple[dict[str, Any], str]:
     """Render acoustic twin WAV via Swift CLI or `tools/render_wav.py`, and save telemetry."""
-    swift_bin = REPO_ROOT / "trackpad-drum-solo"
+    swift_bin = REPO_ROOT / "trackpad-solo"
     render_py = REPO_ROOT / "tools" / "render_wav.py"
 
     use_swift = False
@@ -723,7 +723,7 @@ def run_render_wav(
             raise DirectorError(
                 f"Swift --render-wav failed (exit {proc.returncode}): {(proc.stderr or proc.stdout)[:400]}"
             )
-        renderer_used = "./trackpad-drum-solo --render-wav"
+        renderer_used = "./trackpad-solo --render-wav"
     elif render_py.is_file():
         cmd = [
             sys.executable,
@@ -1330,7 +1330,7 @@ def normalize_critique(
 def render_audit_markdown(report: dict[str, Any]) -> str:
     """Render a crisp human-readable Markdown audit report."""
     lines = [
-        "# Trackpad Drum Solo — Director Audit Report",
+        "# Trackpad Solo — Director Audit Report",
         "",
         f"- **Run UTC**: `{report['started_at']}` → `{report['finished_at']}` ({report['elapsed_seconds']}s)",
         f"- **Mode**: `{'DRY RUN (no live API calls)' if report['dry_run'] else 'LIVE AGY'}`",
@@ -1390,11 +1390,11 @@ def render_audit_markdown(report: dict[str, Any]) -> str:
             "## Next Steps",
             "```bash",
             "# Audition over speakers/headphones (zero motor wear)",
-            f"./trackpad-drum-solo play \"{report['final_score_path']}\" --preview --glass \"{report['glass_profile']['path']}\"",
+            f"./trackpad-solo play \"{report['final_score_path']}\" --preview --glass \"{report['glass_profile']['path']}\"",
             "# Perform live on an external Magic Trackpad 2+ (USB-C / Bluetooth)",
-            f"./trackpad-drum-solo play \"{report['final_score_path']}\" --external --glass \"{report['glass_profile']['path']}\" --slate 5 --sync-clap --require-muted",
+            f"./trackpad-solo play \"{report['final_score_path']}\" --external --glass \"{report['glass_profile']['path']}\" --slate 5 --sync-clap --require-muted",
             "# Or on a MacBook's built-in Force Touch trackpad",
-            f"./trackpad-drum-solo play \"{report['final_score_path']}\" --glass \"{report['glass_profile']['path']}\" --slate 5 --sync-clap --require-muted",
+            f"./trackpad-solo play \"{report['final_score_path']}\" --glass \"{report['glass_profile']['path']}\" --slate 5 --sync-clap --require-muted",
             "```",
             "",
         ]
@@ -1543,7 +1543,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error loading glass profile: {exc}", file=sys.stderr)
         return 1
 
-    print("▶ trackpad-drum-solo · AI Drum Director")
+    print("▶ trackpad-solo · AI Drum Director")
     print(f"  mode           : {'DRY-RUN (mock agy, real verify + WAV)' if args.dry_run else 'LIVE AGY'}")
     print(f"  agy binary     : {effective_agy_bin if not args.dry_run else f'{effective_agy_bin} (not executed)'}")
     print(f"  composer model : {args.composer_model}")
@@ -1862,15 +1862,15 @@ def main(argv: list[str] | None = None) -> int:
     print()
     print("Next steps:")
     print("  # 1. Audition over speakers/headphones (zero motor wear)")
-    print(f"  ./trackpad-drum-solo play \"{final_score_path}\" --preview --glass \"{glass_path}\"")
+    print(f"  ./trackpad-solo play \"{final_score_path}\" --preview --glass \"{glass_path}\"")
     print("  # 2. Perform live on a muted external Magic Trackpad 2+ (5s slate + sync clap)")
     print(
-        f"  ./trackpad-drum-solo play \"{final_score_path}\" --external "
+        f"  ./trackpad-solo play \"{final_score_path}\" --external "
         f"--glass \"{glass_path}\" --max-amp {max_amp:.2f} --slate 5 --sync-clap --require-muted"
     )
     print("  # 3. Or perform live on a MacBook's built-in Force Touch trackpad")
     print(
-        f"  ./trackpad-drum-solo play \"{final_score_path}\" "
+        f"  ./trackpad-solo play \"{final_score_path}\" "
         f"--glass \"{glass_path}\" --max-amp {max_amp:.2f} --slate 5 --sync-clap --require-muted"
     )
     return 0

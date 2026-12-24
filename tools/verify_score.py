@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic schema, dramaturgy, and Issue #15 thermal validator for trackpad-drum-solo.
+"""Deterministic schema, dramaturgy, and Issue #15 thermal validator for trackpad-solo.
 
 Pure Python 3.11+ standard-library validator. Enforces:
   - Strict JSON schema compliance (matching schema/solo.schema.json, 19 voices: 12 percussion + 6 PVC tubes + 1 crystalline bell)
@@ -501,7 +501,7 @@ def verify_score(
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Validate a trackpad-drum-solo JSON score and simulate Issue #15 thermal load."
+        description="Validate a trackpad-solo JSON score and simulate Issue #15 thermal load."
     )
     parser.add_argument("score", type=Path, help="Path to score JSON file")
     parser.add_argument(

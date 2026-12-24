@@ -35,9 +35,9 @@ BEGIN_MARKER = "<!-- BEGIN INTERACTIVE DEMO -->"
 END_MARKER = "<!-- END INTERACTIVE DEMO -->"
 
 CLONE_CMD = (
-    "git clone https://github.com/n0012/trackpad-drum-solo.git && "
-    "cd trackpad-drum-solo && ./build.sh && "
-    "./trackpad-drum-solo demo --external --require-muted"
+    "git clone https://github.com/n0012/trackpad-solo.git && "
+    "cd trackpad-solo && ./build.sh && "
+    "./trackpad-solo demo --external --require-muted"
 )
 
 # Explicit allow-list keeps silver-bells.json out of the embedded public bundle.
@@ -1514,24 +1514,24 @@ def render_demo_html(widget_css: str, widget_js: str) -> str:
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" type="image/svg+xml" href="{favicon}" />
-<title>Holiday Magic Trackpad Simulator · trackpad-drum-solo</title>
-<meta name="description" content="Zero-backend Web Audio preview of trackpad-drum-solo: 19-voice Force Touch synthesis, bare-wood vs. folded-towel switch, and hold-to-mute glass." />
+<title>Holiday Magic Trackpad Simulator · trackpad-solo</title>
+<meta name="description" content="Zero-backend Web Audio preview of trackpad-solo: 19-voice Force Touch synthesis, bare-wood vs. folded-towel switch, and hold-to-mute glass." />
 <style>{shell_css}{widget_css}</style>
 </head>
 <body data-tds-standalone="1">
 <div class="snow" aria-hidden="true"></div>
 <main class="wrap">
-<div class="eyebrow">Christmas Eve Preview · trackpad-drum-solo</div>
+<div class="eyebrow">Christmas Eve Preview · trackpad-solo</div>
 <h1>Holiday Magic Trackpad Simulator</h1>
 <p class="lede">Hear the 19-voice Force Touch glass synth right in your browser, flip between bare wood and a folded towel, and press the glass while playing to mute it with your fingers.</p>
 <div class="nav-links">
-<a href="https://nicklosier.com/trackpad-drum-solo/">Read the 3-minute write-up</a>
-<a href="https://github.com/n0012/trackpad-drum-solo" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+<a href="https://nicklosier.com/trackpad-solo/">Read the 3-minute write-up</a>
+<a href="https://github.com/n0012/trackpad-solo" target="_blank" rel="noopener noreferrer">View on GitHub</a>
 </div>
 {markup}
 <p class="keys-note">Keys: 1-6 PVC pipes · B bell motif · K S R H T C X drums · Space play/stop · Drop any score .json onto the player.</p>
 <footer>
-<a href="https://nicklosier.com/trackpad-drum-solo/">nicklosier.com/trackpad-drum-solo</a>
+<a href="https://nicklosier.com/trackpad-solo/">nicklosier.com/trackpad-solo</a>
 <span>MIT Licensed · Public-domain &amp; original tracks bundled · Views are my own and do not represent any employer.</span>
 </footer>
 </main>
