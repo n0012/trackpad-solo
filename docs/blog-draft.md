@@ -4,11 +4,13 @@
 
 ---
 
-Sunday night I saw [Sanyam Verma](https://in.linkedin.com/in/sanyam-verma)'s LinkedIn clip of Cody Collier's [`os6/nospeaker`](https://github.com/os6/nospeaker), a clever hack that makes an Apple trackpad play sound even when the computer's speakers are completely muted. I reposted it with a quick dare to myself: *"creative hack of the day! trackpad drum solo up next on my mbp!"*
+A couple weeks ago I saw [Sanyam Verma](https://in.linkedin.com/in/sanyam-verma)'s LinkedIn clip of Cody Collier's [`os6/nospeaker`](https://github.com/os6/nospeaker), a clever hack that makes an Apple trackpad play sound even when the computer's speakers are completely muted. I reposted it with a quick dare to myself: *"creative hack of the day! trackpad drum solo up next on my mbp!"*
 
 I play a Roland TD-17 electronic drum kit at home, so my first thought wasn't humming synths or robot voices. I wanted to know if a trackpad could actually hold a drum groove. One evening and a December detour into holiday bells later, the code is open source at [`github.com/n0012/trackpad-drum-solo`](https://github.com/n0012/trackpad-drum-solo).
 
 > **[INSERT: Single-take video of the muted trackpad playing live (speakers muted on screen, hands off the glass, bare wooden desk audio).]**
+
+No Mac nearby? Try the interactive browser preview below, including the bare-wood versus folded-towel switch and hold-to-mute glass.
 
 One quick note on hardware: all my live testing so far ran on an Apple Silicon Mac with a USB-C external Magic Trackpad sitting bare on a wooden desk. The same build works on built-in MacBook Pro trackpads too, though prototyping on an external trackpad felt a lot less nerve-racking.
 

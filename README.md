@@ -11,6 +11,8 @@
 
 > **Hardware testing note:** Live haptic playback so far has been tested on an **Apple Silicon Mac with a USB-C connected external Magic Trackpad (`--external`)** sitting bare on a wooden desk. Built-in MacBook Pro Force Touch support (`4 ms` SPI) and `calibrate` compile cleanly into the same binary and are ready to run on any Force Touch MacBook.
 
+> **Interactive browser demo (no Mac needed):** Open [`docs/demo.html`](docs/demo.html) locally (rebuilt via `python3 tools/build_web_demo.py`, embedded in [`docs/nicklosier-blog.html`](docs/nicklosier-blog.html), and live at [nicklosier.com/trackpad-drum-solo](https://nicklosier.com/trackpad-drum-solo) once published) for a zero-dependency Web Audio preview of `Carol of the Bells`, `Jingle Bells`, and `PVC on Glass` — including the bare-wood/towel/mid-air surface switch, hold-to-mute glass pad, live 5s thermal bar, and a local `Load .json` button for `presets/silver-bells.json` or custom AGY scores.
+
 ---
 
 ## Why
@@ -123,6 +125,7 @@ That acoustic twin enables a **closed multimodal loop** with Antigravity (`agy`)
 | Validator & acoustic twin | Python 3.11+ stdlib only (`tools/verify_score.py`, `tools/render_wav.py`) |
 | Score contract | JSON Schema (`schema/solo.schema.json`) |
 | AI Drum Director + Audio Critic | Antigravity CLI (`agy`) driving Gemini 4 Neon (`gemini-4-neon-high` / `gemini-4-neon-medium`, `tools/agy_director.py`, `prompts/drum_director.md`, `prompts/audio_critic.md`) |
+| Interactive browser simulator | Self-contained Web Audio API page (`docs/demo.html`, embedded in `docs/nicklosier-blog.html`, built via `tools/build_web_demo.py`) |
 | Recording post-production | `ffmpeg` (`scripts/mux_recording.sh`) → 16:9 MP4, 9:16 vertical Short, README GIF |
 
 ---
@@ -223,6 +226,7 @@ Set your MacBook bare on a hard wooden desk, keep your hands off it, and run:
 ```bash
 python3 tools/verify_score.py presets/carol-of-the-bells.json --glass presets/default_glass_profile.json
 python3 tools/render_wav.py presets/carol-of-the-bells.json --out renders/carol-of-the-bells.wav --telemetry renders/telemetry.json
+python3 tools/build_web_demo.py --check
 python3 -m unittest discover -s tests -v
 ```
 

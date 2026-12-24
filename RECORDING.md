@@ -75,6 +75,14 @@ Shoot **one continuous uncut take** (4K 16:9 landscape with a little breathing r
 2. **Keep the trackpad clearly in frame** (with the USB-C cable visible if using `--external`) so viewers see both hands stay completely off the glass for the entire performance.
 3. **Show mute proof on camera:** tap macOS Mute (or open the menu bar volume slider) at the start of the take so the muted speaker HUD appears right before the countdown hits zero.
 
+### Recommended shot: The Uncut Bare-Wood Mute Test (~25s, `C + E` proof move)
+For the strongest single-take proof that nothing is dubbed in post, combine a surface A/B reveal with a real-time finger choke in one completely uncut 9:16 take:
+
+1. Start with the USB-C Magic Trackpad sitting on a **thick folded towel** (or neoprene desk mat) next to bare wood, with the muted Mac screen + green **`SPEAKERS MUTED`** badge visible behind it.
+2. Run `./trackpad-drum-solo play carol-of-the-bells --external --no-voice --slate 5 --require-muted` (head-trim the 5-second countdown in post so the chimes start on frame 1).
+3. **`0:06` — Towel to bare wood:** lift and slide the trackpad onto bare wood; viewers immediately hear the tabletop turn into a soundboard. Pull both hands completely away.
+4. **`0:14` — Two-finger glass choke:** gently lay two fingertips flat on the center of the glass for ~1.5–2 seconds — the chimes instantly drop to a muffled whisper — then lift your hand away so they ring straight back out. Zero cuts, zero doubt.
+
 ---
 
 ## 5. Roll the live take (Holiday Bells & Drum Solo Commands)
@@ -86,16 +94,19 @@ Shoot **one continuous uncut take** (4K 16:9 landscape with a little breathing r
 ### Path A — External USB-C Magic Trackpad (`--external`, tested live)
 
 ```bash
-# Holiday Glass Bells takes (recognizable in two seconds)
+# Public-domain Holiday Glass Bells takes (cleanest for public social videos)
+./trackpad-drum-solo play carol-of-the-bells --external --no-voice --slate 5 --require-muted
 ./trackpad-drum-solo play carol-of-the-bells --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
 ./trackpad-drum-solo play jingle-bells       --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
-./trackpad-drum-solo play silver-bells       --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
+
+# Optional alternate / local encore: Silver Bells
+./trackpad-drum-solo play silver-bells       --external --no-voice --slate 5 --require-muted
 
 # Blue Man Group PVC + linear funk percussion showcase
 ./trackpad-drum-solo play blue-man-glass     --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
 ```
 
-*(Shortcut: `./trackpad-drum-solo demo` defaults to `carol-of-the-bells`. Add `--glass glass_profile.json` if you calibrated, or `--no-voice` to skip the 2-second deadpan trackpad-voice cold open.)*
+*(Shortcut: `./trackpad-drum-solo demo` defaults to `carol-of-the-bells`. Add `--glass glass_profile.json` if you calibrated, or `--no-voice` to skip the 2-second deadpan trackpad-voice cold open. Note: *Silver Bells* (1950) is still under copyright, so *Carol of the Bells* or *Jingle Bells* is the cleanest choice for a public video while *Silver Bells* makes a great local demo/encore and also loads locally in `docs/demo.html` via `Load .json`.)*
 
 ### Path B — Built-in MacBook Pro Trackpad (drop `--external`)
 
