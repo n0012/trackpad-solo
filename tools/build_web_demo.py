@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -260,174 +261,464 @@ def _min_js(js: str) -> str:
     return "".join(out)
 
 
-WIDGET_CSS = """
-.tds-w{
-  --p:#fbfaf7;--s:#f3f0e8;--i:#141413;--is:#3d3a34;--if:#5f5a50;--l:#dad6c9;
-  --c:#b8502e;--ch:#c25a38;--g:#2f7a4d;--a:#b87616;
+_WOOD_SVG = (
+    "data:image/svg+xml,"
+    "%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='240'%20height='120'%20viewBox='0%200%20240%20120'%3E"
+    "%3Cg%20fill='none'%20stroke-width='1.1'%3E"
+    "%3Cpath%20d='M0%209Q60%205%20120%2010T240%209M0%2021Q80%2025%20150%2019T240%2021M0%2036Q50%2032%20120%2037T240%2035M0%2051Q90%2047%20165%2052T240%2050M0%2069Q65%2073%20130%2067T240%2070M0%2084Q75%2080%20145%2086T240%2083M0%2098Q55%20102%20125%2097T240%2099M0%20112Q85%20109%20160%20113T240%20111'%20stroke='rgba(28,12,4,0.22)'/%3E"
+    "%3Cpath%20d='M0%2015Q70%2018%20140%2014T240%2015M0%2029Q60%2026%20130%2030T240%2028M0%2044Q80%2048%20155%2042T240%2044M0%2063Q50%2060%20120%2064T240%2062M0%2077Q85%2074%20160%2078T240%2076M0%2092Q65%2095%20135%2090T240%2092M0%20106Q75%20103%20150%20107T240%20105'%20stroke='rgba(255,220,172,0.11)'/%3E"
+    "%3C/g%3E%3C/svg%3E"
+)
+
+_PINE_SPRIG = (
+    '<svg class="tds-sp{cls}" viewBox="0 0 48 22" width="42" height="19" aria-hidden="true">'
+    '<path d="M4 13Q20 10 39 12" fill="none" stroke="#5b3d25" stroke-width="1.3" stroke-linecap="round"/>'
+    '<g fill="none" stroke-linecap="round">'
+    '<path d="M12 12L4 5M18 11L9 3M25 11L18 2M32 11L27 3M14 13L5 19M21 12L13 20M28 12L23 20" stroke="#3c8260" stroke-width="1.45"/>'
+    '<path d="M9 12L2 9M21 11L14 5M29 11L24 5M35 11L32 5M18 12L10 17M25 12L19 18" stroke="#60a884" stroke-width="1.15"/>'
+    '<path d="M15 11L11 4M31 12L29 19" stroke="#d9a94e" stroke-width=".85" opacity=".75"/>'
+    "</g>"
+    '<circle cx="40.5" cy="9.4" r="2.35" fill="#c2292f"/>'
+    '<circle cx="43.8" cy="12.2" r="2.3" fill="#a82026"/>'
+    '<circle cx="39.8" cy="14.1" r="2.2" fill="#d03339"/>'
+    '<circle cx="39.8" cy="8.7" r=".65" fill="#f9d0d1"/>'
+    '<circle cx="43.1" cy="11.5" r=".6" fill="#f9d0d1"/>'
+    '<circle cx="39.1" cy="13.4" r=".6" fill="#f9d0d1"/>'
+    "</svg>"
+)
+
+
+def _fairy_lights_svg() -> str:
+    """Build draped inline SVG Christmas fairy lights with soft radial glows flush on the cord."""
+    def qbez(p0: tuple[float, float], p1: tuple[float, float], p2: tuple[float, float], t: float) -> tuple[float, float, float]:
+        mt = 1.0 - t
+        x = mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0]
+        y = mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1]
+        dx = 2 * mt * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0])
+        dy = 2 * mt * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1])
+        return x, y, math.degrees(math.atan2(dy, dx))
+
+    # Evenly spaced across x so bulbs never bunch at the center peak on desktop or mobile.
+    palette = (
+        ("#ffbf52", "#ffbe4d"),
+        ("#e8494f", "#e8494f"),
+        ("#fff2cf", "#ffe9b3"),
+        ("#f2c864", "#f0c254"),
+    )
+    defs = "".join(
+        f'<radialGradient id="tdsg{i}" cx="50%" cy="50%" r="50%">'
+        f'<stop offset="0%" stop-color="{gc}" stop-opacity=".68"/>'
+        f'<stop offset="38%" stop-color="{gc}" stop-opacity=".22"/>'
+        f'<stop offset="100%" stop-color="{gc}" stop-opacity="0"/>'
+        "</radialGradient>"
+        for i, (_, gc) in enumerate(palette)
+    )
+    bulbs: list[str] = []
+    for i in range(15):
+        x_target = 30.0 + i * (640.0 / 14.0)
+        if x_target <= 350.0:
+            t = x_target / 350.0
+            x, y, ang = qbez((0, 7), (175, 29), (350, 10), t)
+        else:
+            t = (x_target - 350.0) / 350.0
+            x, y, ang = qbez((350, 10), (525, 29), (700, 7), t)
+        ci = i % len(palette)
+        col = palette[ci][0]
+        delay = -round((i * 0.53) % 3.4, 2)
+        dur = round(2.7 + (i % 4) * 0.45, 2)
+        rot = round(ang * 0.42, 1)
+        bulbs.append(
+            f'<g class="tds-b" style="--d:{delay}s;--u:{dur}s" transform="translate({x:.1f},{y:.1f}) rotate({rot})">'
+            f'<circle class="tds-bg" cy="7.5" r="16" fill="url(#tdsg{ci})"/>'
+            f'<rect x="-1.6" y="-.7" width="3.2" height="3.8" rx=".8" fill="#2c4438"/>'
+            f'<ellipse cy="7.2" rx="2.55" ry="4.15" fill="{col}"/>'
+            f'<ellipse cx="-.75" cy="5.7" rx=".65" ry="1.25" fill="#fffdf7" opacity=".82"/>'
+            "</g>"
+        )
+    return (
+        '<svg class="tds-lt" data-lt viewBox="0 0 700 48" preserveAspectRatio="xMidYMin slice" aria-hidden="true">'
+        f"<defs>{defs}</defs>"
+        '<path d="M0 7Q175 29 350 10Q525 29 700 7" fill="none" stroke="#091710" stroke-width="2.1"/>'
+        '<path d="M0 6.5Q175 28.5 350 9.5Q525 28.5 700 6.5" fill="none" stroke="#2f5946" stroke-width=".8" opacity=".85"/>'
+        + "".join(bulbs)
+        + "</svg>"
+    )
+
+
+WIDGET_CSS = f"""
+.tds-w{{
+  --p0:#0d2119;--p1:#132e24;--p2:#1b3f32;
+  --cr:#faf6ee;--sf:#efe9dc;--i:#14211b;--is:#37423c;--if:#59615b;--l:#d8d0bf;
+  --rd:#a82428;--rdh:#8e1c20;--gd:#d9a94e;--gdh:#f3d285;--gn:#2b7549;--am:#c2831a;
   --fn:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  --dp:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
   --fm:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   margin:1.75rem 0 2rem;font-family:var(--fn);color:var(--i);line-height:1.45;text-align:left;
-}
-.tds-w *,.tds-w *::before,.tds-w *::after{box-sizing:border-box}
-.tds-w button{appearance:none;cursor:pointer;font-family:var(--fn)}
-.tds-note{margin:0 0 .9rem;font-size:.98rem;color:var(--is);line-height:1.65}
-.tds-sim{
-  background:var(--p);border:1px solid var(--l);border-radius:18px;padding:1.1rem 1.15rem;
-  box-shadow:0 1px 2px rgba(20,20,19,.04),0 14px 30px -22px rgba(20,20,19,.18);
-  transition:border-color .15s;
-}
-.tds-sim.is-drag{border-color:var(--c);box-shadow:0 0 0 2px rgba(184,80,46,.16)}
-.tds-top,.tds-tracks,.tds-ctrls,.tds-cg,.tds-m{display:flex;align-items:center}
-.tds-top,.tds-ctrls{flex-wrap:wrap;justify-content:space-between;gap:.45rem .8rem}
-.tds-top{margin-bottom:.8rem}
-.tds-badge{
-  display:inline-flex;align-items:center;gap:.45rem;font:400 .69rem var(--fm);
-  letter-spacing:.03em;color:var(--if);background:var(--s);border:1px solid var(--l);
-  border-radius:999px;padding:.25rem .68rem;
-}
-.tds-dot{width:7px;height:7px;border-radius:50%;background:#b4aea0;flex:0 0 auto;transition:.15s}
-.tds-sim.is-play .tds-dot{background:var(--ch);box-shadow:0 0 0 3px rgba(194,90,56,.22)}
-.tds-ios{display:none;font:400 .67rem var(--fm);color:var(--if)}
-.tds-tracks{flex-wrap:wrap;gap:.38rem;margin-bottom:.9rem}
-.tds-pill{
-  font-size:.83rem;font-weight:500;color:var(--is);background:none;border:1px solid var(--l);
-  border-radius:999px;padding:.35rem .8rem;white-space:nowrap;transition:.14s;
-}
-.tds-pill:hover{border-color:#b8b2a4;color:var(--i);background:var(--s)}
-.tds-pill.on{background:var(--i);border-color:var(--i);color:#f7f6f1}
-.tds-pill.on:hover{background:#272624}
-.tds-load{margin-left:auto;border-style:dashed;font-family:var(--fm)!important;font-size:.73rem;padding:.35rem .7rem;color:var(--if)}
-.tds-load:hover{border-color:var(--c);color:var(--c)}
-.tds-cust{display:none}
-.tds-cust.has{display:inline-flex;max-width:12rem;overflow:hidden;text-overflow:ellipsis}
-.tds-err{display:none;margin:0 0 .7rem;padding:.45rem .7rem;border-radius:9px;background:#f8e6e0;border:1px solid #dfb4a6;color:#7e2f16;font-size:.8rem}
-.tds-err.on{display:block}
-.tds-tr{display:flex;align-items:center;gap:.75rem;margin-bottom:.9rem}
-.tds-play{
-  display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-width:90px;height:40px;
-  padding:0 1rem;border-radius:999px;border:0;background:var(--c);color:#fff;
-  font-size:.88rem;font-weight:600;flex:0 0 auto;transition:background .14s,transform .08s;
-}
-.tds-play:hover{background:#a24425}
-.tds-play:active{transform:scale(.97)}
-.tds-sim.is-play .tds-play{background:var(--i)}
-.tds-sim.is-play .tds-play:hover{background:#2b2a27}
-.tds-play svg{width:13px;height:13px;fill:currentColor;display:block}
-.tds-pc{flex:1 1 auto;min-width:0}
-.tds-m{justify-content:space-between;align-items:baseline;gap:.5rem;margin-bottom:.3rem}
-.tds-sec{font-size:.82rem;font-weight:500;color:var(--i);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tds-tm{font:400 .73rem var(--fm);font-variant-numeric:tabular-nums;color:var(--if);flex:0 0 auto}
-.tds-bh{padding:5px 0;cursor:pointer;touch-action:none}
-.tds-bar{position:relative;height:7px;background:#e6e2d6;border-radius:999px;overflow:hidden}
-.tds-bf{position:absolute;inset:0 auto 0 0;width:0;background:var(--ch);border-radius:999px;pointer-events:none}
-.tds-bt{position:absolute;inset:0;pointer-events:none}
-.tds-bt i{position:absolute;top:0;bottom:0;width:1px;background:rgba(251,250,247,.85)}
-.tds-ci{
+}}
+.tds-w *,.tds-w *::before,.tds-w *::after{{box-sizing:border-box}}
+.tds-w button{{appearance:none;cursor:pointer;font-family:var(--fn)}}
+.tds-note{{margin:0 0 .9rem;font-size:.98rem;color:#3d3a34;line-height:1.65}}
+.tds-sim{{
+  background:var(--p1);border:1px solid rgba(217,169,78,.45);border-radius:20px;overflow:hidden;
+  box-shadow:0 2px 4px rgba(8,18,14,.14),0 22px 46px -24px rgba(8,18,14,.52),inset 0 1px 0 rgba(245,215,142,.22);
+  transition:border-color .15s,box-shadow .15s;
+}}
+.tds-sim.is-drag{{border-color:var(--gdh);box-shadow:0 0 0 3px rgba(217,169,78,.32),0 20px 44px -22px rgba(8,18,14,.5)}}
+/* Evergreen holiday header + fairy lights + gentle snow */
+.tds-hdr{{
+  position:relative;padding:2.2rem 1.2rem .85rem;text-align:center;
+  background:
+    radial-gradient(ellipse 72% 85% at 50% 0%,rgba(243,210,133,.18),transparent 66%),
+    linear-gradient(180deg,var(--p0),var(--p1) 58%,var(--p2));
+  border-bottom:1px solid rgba(217,169,78,.32);overflow:hidden;
+}}
+.tds-hdr::before,.tds-hdr::after{{
+  content:"";position:absolute;inset:-40px 0 0;pointer-events:none;
+  background-repeat:repeat;
+}}
+.tds-hdr::before{{
+  background-image:
+    radial-gradient(1.7px 1.7px at 28px 18px,rgba(255,250,240,.52),transparent 72%),
+    radial-gradient(1.4px 1.4px at 112px 44px,rgba(255,248,232,.4),transparent 72%),
+    radial-gradient(1.9px 1.9px at 196px 26px,rgba(255,250,240,.46),transparent 72%),
+    radial-gradient(1.3px 1.3px at 66px 76px,rgba(255,248,232,.36),transparent 72%),
+    radial-gradient(1.6px 1.6px at 158px 88px,rgba(255,250,240,.44),transparent 72%);
+  background-size:220px 110px;animation:tds-sn 14s linear infinite;
+}}
+.tds-hdr::after{{
+  background-image:
+    radial-gradient(2.4px 2.4px at 54px 32px,rgba(255,249,235,.36),transparent 72%),
+    radial-gradient(2.1px 2.1px at 172px 62px,rgba(255,249,235,.3),transparent 72%),
+    radial-gradient(1.6px 1.6px at 128px 14px,rgba(243,210,133,.34),transparent 72%);
+  background-size:240px 120px;animation:tds-sn 21s linear infinite;
+}}
+@keyframes tds-sn{{0%{{transform:translateY(0)}}100%{{transform:translateY(110px)}}}}
+.tds-lt{{
+  position:absolute;top:0;left:0;width:100%;height:48px;pointer-events:none;z-index:2;
+  transition:opacity .12s,filter .12s;
+}}
+.tds-b{{transform-box:view-box}}
+.tds-bg{{animation:tds-tw var(--u,3s) ease-in-out var(--d,0s) infinite;transition:opacity .08s}}
+@keyframes tds-tw{{0%,100%{{opacity:.58}}50%{{opacity:1}}}}
+.tds-lt.pls .tds-bg{{opacity:1!important}}
+.tds-lt.pls{{filter:brightness(1.18) drop-shadow(0 0 4px rgba(255,208,112,.45))}}
+.tds-lt.bgl{{filter:brightness(1.26) drop-shadow(0 0 6px rgba(245,215,142,.65))}}
+.tds-lt.dm{{opacity:.38;filter:saturate(.65) brightness(.78)}}
+.tds-ttl-r{{position:relative;z-index:3;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;margin:0 0 .45rem}}
+.tds-ttl{{font:700 1.28rem/1.15 var(--dp);color:#fbf6eb;letter-spacing:-.01em;margin:0;text-shadow:0 1px 10px rgba(0,0,0,.35)}}
+.tds-sp{{flex:0 0 auto;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}}
+.tds-sp.r{{transform:scaleX(-1)}}
+.tds-sub{{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:.3rem;margin-bottom:.8rem}}
+.tds-badge{{
+  display:inline-flex;align-items:center;justify-content:center;gap:.42rem;font:400 .68rem/1.35 var(--fm);
+  letter-spacing:.025em;color:#f3e5c4;background:rgba(7,19,14,.58);text-align:center;
+  border:1px solid rgba(217,169,78,.34);border-radius:999px;padding:.24rem .7rem;
+}}
+.tds-dot{{width:7px;height:7px;border-radius:50%;background:#c9a65e;flex:0 0 auto;transition:.15s}}
+.tds-sim.is-play .tds-dot{{background:#e8494f;box-shadow:0 0 0 3px rgba(232,73,79,.32)}}
+.tds-ios{{display:none;font:400 .66rem var(--fm);color:rgba(243,229,196,.78)}}
+.tds-tracks{{position:relative;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.38rem}}
+.tds-pill{{
+  font-size:.81rem;font-weight:500;color:#ebe2ce;background:rgba(255,250,238,.07);
+  border:1px solid rgba(217,169,78,.28);border-radius:999px;padding:.34rem .78rem;
+  white-space:nowrap;transition:.14s;
+}}
+.tds-pill:hover{{border-color:rgba(243,210,133,.62);background:rgba(255,250,238,.14);color:#fff}}
+.tds-pill.on{{background:var(--cr);border-color:var(--gdh);color:var(--p0);font-weight:600;box-shadow:0 2px 10px -3px rgba(0,0,0,.4)}}
+.tds-pill.on:hover{{background:#fff}}
+.tds-load{{border-style:dashed;font-family:var(--fm)!important;font-size:.71rem;padding:.34rem .68rem;color:#e4d3ad;border-color:rgba(217,169,78,.42)}}
+.tds-load:hover{{border-color:var(--gdh);color:#fff6de}}
+.tds-cust{{display:none}}
+.tds-cust.has{{display:inline-flex;max-width:12rem;overflow:hidden;text-overflow:ellipsis}}
+/* 3-surface desk stage */
+.tds-st{{
+  position:relative;padding:1.85rem 1.25rem 1.35rem;overflow:hidden;
+  border-bottom:1px solid rgba(217,169,78,.3);transition:background .3s;
+}}
+.tds-st[data-s="wood"],.tds-st[data-s="towel"]{{
+  background:
+    radial-gradient(ellipse 68% 78% at 50% 44%,rgba(255,222,154,.24),rgba(255,196,108,.05) 54%,rgba(14,6,2,.48)),
+    repeating-linear-gradient(180deg,transparent 0 58px,rgba(26,11,4,.34) 58px 59.5px,rgba(255,220,175,.07) 59.5px 60.5px),
+    url("{_WOOD_SVG}"),
+    linear-gradient(180deg,#70482b,#825636 32%,#6b4327 68%,#59361e);
+  background-size:auto,auto,240px 120px,auto;
+}}
+.tds-st[data-s="air"]{{
+  background:
+    radial-gradient(circle 48px at 16% 28%,rgba(245,205,118,.2),transparent 70%),
+    radial-gradient(circle 60px at 84% 24%,rgba(232,96,92,.14),transparent 70%),
+    radial-gradient(circle 44px at 80% 78%,rgba(245,205,118,.16),transparent 70%),
+    radial-gradient(circle 54px at 20% 76%,rgba(126,196,158,.14),transparent 70%),
+    radial-gradient(ellipse 74% 68% at 50% 62%,#204a3a,#132e24 58%,#0b1d16);
+}}
+.tds-st::after{{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  box-shadow:inset 0 10px 18px -12px rgba(0,0,0,.55),inset 0 -10px 16px -12px rgba(0,0,0,.45);
+}}
+/* Plush cranberry & cream tartan folded holiday kitchen towel */
+.tds-twl{{
+  position:absolute;top:10px;bottom:10px;left:50%;width:min(94%,446px);
+  transform:translateX(-50%) scale(.96);border-radius:16px;opacity:0;pointer-events:none;
+  background:
+    repeating-linear-gradient(45deg,rgba(255,248,236,.06) 0 1.5px,transparent 1.5px 3.5px),
+    repeating-linear-gradient(-45deg,rgba(18,4,6,.07) 0 1.5px,transparent 1.5px 3.5px),
+    repeating-linear-gradient(90deg,transparent 0 42px,rgba(244,234,214,.32) 42px 46px,transparent 46px 50px,rgba(217,169,78,.28) 50px 52px,transparent 52px 74px,rgba(18,48,36,.42) 74px 86px),
+    repeating-linear-gradient(0deg,transparent 0 42px,rgba(244,234,214,.32) 42px 46px,transparent 46px 50px,rgba(217,169,78,.28) 50px 52px,transparent 52px 74px,rgba(18,48,36,.42) 74px 86px),
+    linear-gradient(160deg,#9b2228,#7d191e 55%,#671317);
+  box-shadow:
+    inset 0 2px 6px rgba(255,242,226,.22),
+    inset 0 -6px 14px rgba(24,4,6,.45),
+    inset 0 0 0 7px rgba(244,234,214,.09),
+    0 10px 22px -6px rgba(10,4,2,.58),
+    0 2px 5px rgba(10,4,2,.38);
+  transition:opacity .26s,transform .28s cubic-bezier(.22,1,.36,1);
+}}
+.tds-twl::before{{
+  content:"";position:absolute;inset:7px;border-radius:11px;
+  border:1px dashed rgba(244,234,214,.28);pointer-events:none;
+}}
+.tds-st[data-s="towel"] .tds-twl{{opacity:1;transform:translateX(-50%) scale(1)}}
+/* Real Apple Magic Trackpad (White Multi-Touch Glass, USB-C, 160x114.9mm) */
+.tds-hw{{
+  position:relative;z-index:2;width:min(100%,332px);margin:0 auto;
+  transition:transform .28s cubic-bezier(.22,1,.36,1);
+}}
+.tds-st[data-s="air"] .tds-hw{{transform:translateY(-10px) scale(1.015)}}
+.tds-hw.vb{{animation:tds-vb 68ms linear}}
+@keyframes tds-vb{{0%,100%{{transform:translate(0,0)}}25%{{transform:translate(.6px,-.4px)}}55%{{transform:translate(-.6px,.5px)}}80%{{transform:translate(.4px,.3px)}}}}
+.tds-shd{{
+  position:absolute;inset:3px 2px -4px;border-radius:19px;pointer-events:none;
+  background:rgba(12,6,2,.56);filter:blur(7px);
+  box-shadow:0 3px 6px rgba(12,6,2,.55);
+  transition:transform .28s,filter .28s,opacity .28s,inset .28s;
+}}
+.tds-st[data-s="towel"] .tds-shd{{inset:4px 3px -5px;background:rgba(20,4,6,.5);filter:blur(10px);box-shadow:0 4px 10px rgba(20,4,6,.4)}}
+.tds-st[data-s="air"] .tds-shd{{inset:16px -6px -14px;background:rgba(2,8,5,.78);filter:blur(18px);transform:translateY(22px) scale(.96);opacity:.95}}
+/* Braided white Apple USB-C cable + strain-relief boot */
+.tds-cb{{
+  position:absolute;left:50%;bottom:calc(100% - 1px);transform:translateX(-50%);
+  width:20px;height:66px;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+}}
+.tds-cw{{
+  width:5.5px;height:48px;
+  background:
+    repeating-linear-gradient(45deg,rgba(120,126,136,.24) 0 1px,transparent 1px 2.8px),
+    repeating-linear-gradient(-45deg,rgba(120,126,136,.2) 0 1px,transparent 1px 2.8px),
+    linear-gradient(90deg,#cfd3d9,#f6f7f9 36%,#fff 52%,#e2e5ea 76%,#c3c8cf);
+  box-shadow:1px 0 3px rgba(0,0,0,.35);
+  -webkit-mask-image:linear-gradient(to top,#000 58%,transparent);
+  mask-image:linear-gradient(to top,#000 58%,transparent);
+}}
+.tds-btp{{
+  width:11px;height:7px;border-radius:2.5px 2.5px 0 0;margin-top:-1px;
+  background:linear-gradient(90deg,#d2d6dc,#f6f7f9 34%,#fff 52%,#e1e4e9 76%,#c5cad1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.25);
+}}
+.tds-plg{{
+  width:15px;height:11px;border-radius:2.5px 2.5px 1px 1px;
+  background:linear-gradient(90deg,#d5d9df,#f7f8fa 32%,#fff 50%,#e3e6eb 74%,#c7ccd3);
+  border-bottom:1.5px solid #2b3036;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 2px 3px rgba(0,0,0,.32);
+}}
+/* Tiny recessed power switch on top-right aluminum rim */
+.tds-pwr{{
+  position:absolute;top:-1.5px;right:26px;width:15px;height:3.2px;border-radius:1.6px;
+  background:#2a2f36;box-shadow:0 1px 0 rgba(255,255,255,.65);pointer-events:none;z-index:4;
+  display:flex;align-items:center;justify-content:space-between;padding:0 1.2px;
+}}
+.tds-pwr::before{{content:"";width:4px;height:1.8px;border-radius:1px;background:#4ac26b}}
+.tds-pwr::after{{content:"";width:7px;height:2.2px;border-radius:1px;background:linear-gradient(180deg,#f5f7f9,#bcc2cb)}}
+/* Machined silver anodized aluminum chamfered frame */
+.tds-fr{{
+  position:relative;width:100%;aspect-ratio:160/115;padding:3.5px;border-radius:17px;
+  background:linear-gradient(142deg,#f8f9fb,#d9dde3 26%,#9fa6b0 54%,#d2d7de 78%,#eef0f3);
+  box-shadow:
+    inset 0 1px .5px rgba(255,255,255,.98),
+    inset 0 -1.5px 1px rgba(62,68,78,.5),
+    inset 1px 0 .5px rgba(255,255,255,.72),
+    inset -1px 0 .5px rgba(102,109,120,.38),
+    0 1px 1px rgba(0,0,0,.22);
+}}
+/* Fine dark glass-to-aluminum gasket seam */
+.tds-gk{{
+  width:100%;height:100%;border-radius:14px;padding:1px;
+  background:rgba(30,36,44,.22);box-shadow:0 .5px 0 rgba(255,255,255,.82);
+}}
+/* Satin frosted white Multi-Touch glass face */
+.tds-pad{{
+  position:relative;width:100%;height:100%;border-radius:13px;overflow:hidden;
+  background:linear-gradient(155deg,#fbfcfd,#f1f3f6 52%,#e8ebef);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.96),inset 0 -1.5px 3px rgba(20,24,30,.06),inset 1px 0 2px rgba(255,255,255,.65);
+  cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .12s,box-shadow .12s,transform .07s;
+}}
+.tds-pad::before{{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:linear-gradient(126deg,rgba(255,255,255,.68),rgba(255,255,255,.2) 26%,transparent 46%);
+}}
+.tds-pad.dm{{
+  background:linear-gradient(155deg,#eceff2,#e2e6eb 55%,#dadfe5);
+  box-shadow:inset 0 2px 6px rgba(20,24,30,.12),inset 0 1px 0 rgba(255,255,255,.65);
+}}
+.tds-ph{{
+  position:relative;z-index:2;font-size:.77rem;font-weight:400;letter-spacing:.01em;
+  color:rgba(86,93,104,.74);pointer-events:none;transition:opacity .15s,transform .18s;
+}}
+.tds-sim.is-play .tds-ph{{
+  position:absolute;bottom:11px;font:500 .66rem var(--fm);letter-spacing:.03em;
+  color:#4e5662;background:rgba(255,255,255,.72);border:1px solid rgba(130,138,150,.28);
+  padding:.18rem .58rem;border-radius:999px;
+}}
+.tds-pad.dm .tds-ph{{opacity:0}}
+.tds-rs{{position:absolute;inset:0;pointer-events:none;z-index:2}}
+.tds-r{{
+  position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;
+  border:1.5px solid rgba(74,110,152,.62);animation:tds-r .64s cubic-bezier(.16,.68,.26,1) forwards;
+}}
+.tds-r.gd{{border-color:rgba(212,155,48,.78);box-shadow:0 0 0 1px rgba(245,215,142,.28)}}
+.tds-r.sf{{border-color:rgba(82,116,154,.4);animation-duration:.5s}}
+.tds-r.gd.sf{{border-color:rgba(212,155,48,.52)}}
+@keyframes tds-r{{0%{{transform:scale(.45);opacity:.72}}100%{{transform:scale(8.5);opacity:0}}}}
+.tds-ov{{
+  position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;
+  background:rgba(214,220,228,.34);opacity:0;pointer-events:none;transition:opacity .09s;
+}}
+.tds-pad.dm .tds-ov{{opacity:1}}
+.tds-fg{{
+  position:absolute;width:48px;height:68px;margin:-34px 0 0 -24px;border-radius:999px;
+  background:radial-gradient(ellipse at 50% 46%,rgba(66,56,52,.28),rgba(74,64,60,.14) 46%,rgba(74,64,60,.03) 72%,transparent 88%);
+  filter:blur(2.5px);transform:rotate(-7deg);
+}}
+.tds-fg.r{{width:46px;height:72px;margin:-36px 0 0 -23px;transform:rotate(-3deg)}}
+.tds-dp{{
+  position:relative;font:600 .7rem var(--fm);letter-spacing:.05em;
+  color:#fbf6eb;background:rgba(15,36,28,.9);border:1px solid rgba(217,169,78,.48);
+  padding:.3rem .72rem;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.22);
+}}
+/* Warm cream lower control deck */
+.tds-dk{{background:var(--cr);padding:.86rem 1.15rem .88rem}}
+.tds-err{{display:none;margin:0 0 .7rem;padding:.45rem .7rem;border-radius:9px;background:#fae6e6;border:1px solid #dfb0b2;color:#7c1c20;font-size:.8rem}}
+.tds-err.on{{display:block}}
+.tds-tr{{display:flex;align-items:center;gap:.75rem;margin-bottom:.9rem}}
+.tds-play{{
+  display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-width:92px;height:40px;
+  padding:0 1rem;border-radius:999px;border:1px solid rgba(255,220,220,.18);
+  background:linear-gradient(180deg,#bd2b30,var(--rd));color:#fff;
+  font-size:.88rem;font-weight:600;flex:0 0 auto;
+  box-shadow:0 2px 8px -2px rgba(168,36,40,.5),inset 0 1px 0 rgba(255,255,255,.2);
+  transition:background .14s,transform .08s;
+}}
+.tds-play:hover{{background:linear-gradient(180deg,#a82328,var(--rdh))}}
+.tds-play:active{{transform:scale(.97)}}
+.tds-sim.is-play .tds-play{{background:linear-gradient(180deg,var(--p2),var(--p0));border-color:rgba(217,169,78,.45);box-shadow:0 2px 8px -2px rgba(13,33,25,.45)}}
+.tds-play svg{{width:13px;height:13px;fill:currentColor;display:block}}
+.tds-pc{{flex:1 1 auto;min-width:0}}
+.tds-m{{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;margin-bottom:.3rem}}
+.tds-sec{{font-size:.82rem;font-weight:600;color:var(--i);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.tds-tm{{font:400 .72rem var(--fm);font-variant-numeric:tabular-nums;color:var(--if);flex:0 0 auto}}
+.tds-bh{{padding:5px 0;cursor:pointer;touch-action:none}}
+.tds-bar{{position:relative;height:7px;background:#e4ddd0;border-radius:999px;overflow:hidden}}
+.tds-bf{{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--rd),#c9383c);border-radius:999px;pointer-events:none}}
+.tds-bt{{position:absolute;inset:0;pointer-events:none}}
+.tds-bt i{{position:absolute;top:0;bottom:0;width:1px;background:rgba(250,246,238,.88)}}
+.tds-ci{{
   font-family:var(--fm)!important;font-size:.69rem;color:var(--if);background:none;
   border:1px solid var(--l);border-radius:8px;padding:.34rem .55rem;flex:0 0 auto;white-space:nowrap;
-}
-.tds-ci:hover{border-color:#b8b2a4;color:var(--i)}
-.tds-ci[aria-pressed="true"]{background:#f2e4dd;border-color:#d8a997;color:#8f391d}
-.tds-st{padding:.85rem 1rem;border-radius:16px;border:1px solid #ddd8ca;margin-bottom:.9rem;transition:.25s}
-.tds-st[data-s="wood"]{
-  background:repeating-linear-gradient(180deg,rgba(122,88,52,.045) 0 2px,transparent 2px 9px),linear-gradient(180deg,#e9dcc7,#e0cfb4);
-  border-color:#d2c0a3;
-}
-.tds-st[data-s="towel"]{
-  background:repeating-linear-gradient(45deg,rgba(61,58,52,.038) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgba(61,58,52,.032) 0 2px,transparent 2px 6px),linear-gradient(180deg,#e3ded4,#d8d2c6);
-  border-color:#c9c3b6;box-shadow:inset 0 2px 8px rgba(20,20,19,.06);
-}
-.tds-st[data-s="air"]{background:linear-gradient(180deg,#f5f3ec,#ece9e0);border:1px dashed #dcd8cc}
-.tds-pad{
-  position:relative;width:100%;height:118px;border-radius:14px;border:1px solid #cfcabd;
-  background:linear-gradient(168deg,#fff,#f7f5ef 52%,#edeae0);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 4px rgba(20,20,19,.04),0 6px 14px -8px rgba(20,20,19,.28),0 1px 2px rgba(20,20,19,.12);
-  overflow:hidden;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-  display:flex;align-items:center;justify-content:center;transition:transform .08s,box-shadow .18s,background .12s;
-}
-.tds-st[data-s="towel"] .tds-pad{box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 2px 4px rgba(20,20,19,.12)}
-.tds-st[data-s="air"] .tds-pad{transform:translateY(-3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 28px -14px rgba(20,20,19,.3),0 2px 5px rgba(20,20,19,.08)}
-.tds-pad.dm{transform:translateY(1px) scale(.996)!important;background:linear-gradient(168deg,#efece4,#e5e1d6);box-shadow:inset 0 2px 6px rgba(20,20,19,.09),0 1px 2px rgba(20,20,19,.12)!important}
-.tds-z{position:absolute;left:.7rem;font:400 .6rem var(--fm);letter-spacing:.1em;text-transform:uppercase;color:var(--if);opacity:.5;pointer-events:none;transition:opacity .14s}
-.tds-zt{top:.45rem}.tds-zb{bottom:.45rem}
-.tds-zm{position:absolute;left:1rem;right:1rem;top:50%;border-top:1px dotted rgba(95,90,80,.2);pointer-events:none}
-.tds-ph{position:relative;z-index:2;font-size:.82rem;color:var(--if);background:rgba(255,255,255,.64);padding:.22rem .66rem;border-radius:999px;border:1px solid rgba(207,202,189,.55);pointer-events:none;transition:opacity .14s}
-.tds-pad.dm .tds-ph,.tds-pad.dm .tds-z{opacity:0}
-.tds-rs{position:absolute;inset:0;pointer-events:none;z-index:1}
-.tds-r{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:1.5px solid var(--ch);opacity:.65;animation:tds-r .6s cubic-bezier(.18,.68,.28,1) forwards}
-.tds-r.sf{border-color:rgba(20,20,19,.3);animation-duration:.46s}
-@keyframes tds-r{0%{transform:scale(.5);opacity:.62}100%{transform:scale(7.4);opacity:0}}
-.tds-ov{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(224,219,207,.36);opacity:0;pointer-events:none;transition:opacity .09s}
-.tds-pad.dm .tds-ov{opacity:1}
-.tds-fg{position:absolute;width:36px;height:50px;margin:-25px 0 0 -18px;border-radius:999px;border:1.5px solid rgba(61,58,52,.28);background:radial-gradient(circle,rgba(61,58,52,.14),rgba(61,58,52,.03) 70%,transparent);transform:rotate(-8deg)}
-.tds-dp{position:relative;font:600 .72rem var(--fm);letter-spacing:.05em;color:#f7f6f1;background:rgba(20,20,19,.86);padding:.32rem .75rem;border-radius:999px}
-.tds-ctrls{margin-bottom:.95rem}
-.tds-cg{gap:.45rem;flex-wrap:wrap}
-.tds-lb{font:400 .66rem var(--fm);letter-spacing:.09em;text-transform:uppercase;color:var(--if)}
-.tds-seg{display:inline-flex;background:var(--s);border:1px solid var(--l);border-radius:10px;padding:2px;gap:2px}
-.tds-seg button{border:0;background:none;color:var(--is);font-size:.78rem;font-weight:500;padding:.29rem .6rem;border-radius:7px;white-space:nowrap;transition:.12s}
-.tds-seg button:hover{color:var(--i)}
-.tds-seg button[aria-pressed="true"]{background:#fff;color:var(--i);box-shadow:0 1px 2px rgba(20,20,19,.1)}
-.tds-kt{display:flex;align-items:flex-end;gap:.5rem;margin-bottom:.48rem}
-.tds-pp{flex:1 1 auto;display:grid;grid-template-columns:repeat(6,1fr);gap:.36rem;align-items:end;height:88px}
-.tds-p{
+}}
+.tds-ci:hover{{border-color:#b7ae9c;color:var(--i)}}
+.tds-ci[aria-pressed="true"]{{background:#f6e2e2;border-color:#d49496;color:var(--rdh)}}
+.tds-ctrls,.tds-cg{{display:flex;align-items:center}}
+.tds-ctrls{{flex-wrap:wrap;justify-content:space-between;gap:.45rem .8rem;margin-bottom:.9rem}}
+.tds-cg{{gap:.45rem;flex-wrap:wrap}}
+.tds-lb{{font:500 .65rem var(--fm);letter-spacing:.09em;text-transform:uppercase;color:var(--if)}}
+.tds-seg{{display:inline-flex;background:var(--sf);border:1px solid var(--l);border-radius:10px;padding:2px;gap:2px}}
+.tds-seg button{{border:0;background:none;color:var(--is);font-size:.77rem;font-weight:500;padding:.29rem .58rem;border-radius:7px;white-space:nowrap;transition:.12s}}
+.tds-seg button:hover{{color:var(--i)}}
+.tds-seg button[aria-pressed="true"]{{background:#fff;color:var(--p0);font-weight:600;box-shadow:0 1px 2px rgba(13,33,25,.12)}}
+/* Festive mini kit: cobalt-teal Blue Man PVC pipes + brass caps + brushed-gold bell */
+.tds-kt{{display:flex;align-items:flex-end;gap:.5rem;margin-bottom:.48rem}}
+.tds-pp{{flex:1 1 auto;display:grid;grid-template-columns:repeat(6,1fr);gap:.36rem;align-items:end;height:88px}}
+.tds-p{{
   position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
-  padding:0 0 .35rem;border-radius:9px 9px 6px 6px;border:1px solid #c9c3b5;
-  background:linear-gradient(90deg,#e3ded2,#f5f2eb 36%,#dad4c6);color:var(--is);touch-action:manipulation;
-  transition:transform .14s cubic-bezier(.2,1.2,.3,1),background .12s,box-shadow .14s;
-}
-.tds-p::before{content:"";position:absolute;top:4px;left:14%;right:14%;height:5px;border-radius:999px;background:rgba(20,20,19,.14)}
-.tds-p:hover{border-color:#a9a292}
-.tds-p[data-i="0"]{height:88px}.tds-p[data-i="1"]{height:80px}.tds-p[data-i="2"]{height:72px}
-.tds-p[data-i="3"]{height:65px}.tds-p[data-i="4"]{height:58px}.tds-p[data-i="5"]{height:52px}
-.tds-p.hi{transform:translateY(-4px);border-color:#9e3f21;background:linear-gradient(90deg,#b44c2b,#d96f4c 38%,#a64223);color:#fff;box-shadow:0 6px 14px -6px rgba(184,80,46,.55);transition-duration:.03s}
-.tds-p.hi::before{background:rgba(255,255,255,.35)}
-.tds-p .n{font:600 .69rem/1.1 var(--fm)}.tds-p .k{font:400 .59rem var(--fm);opacity:.62;margin-top:2px}
-.tds-bl{
-  flex:0 0 110px;height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.16rem;
-  border-radius:12px;border:1px solid #d1b589;background:linear-gradient(155deg,#f8eedc,#ebd8b8);
-  color:#3c2d16;touch-action:manipulation;transition:transform .14s cubic-bezier(.2,1.2,.3,1),box-shadow .15s;
-}
-.tds-bl:hover{border-color:#b8945e}
-.tds-bl.hi{transform:scale(1.03);background:linear-gradient(155deg,#fff3db,#e9b574);border-color:var(--c);box-shadow:0 0 0 3px rgba(194,90,56,.22),0 8px 18px -8px rgba(184,118,22,.5);transition-duration:.03s}
-.tds-blt{font:700 .75rem var(--fm);letter-spacing:.05em}
-.tds-blh{font:400 .65rem var(--fm);font-variant-numeric:tabular-nums;opacity:.82}
-.tds-blk{font:400 .59rem var(--fm);opacity:.6}
-.tds-dr{display:grid;grid-template-columns:repeat(7,1fr);gap:.32rem;margin-bottom:.85rem}
-.tds-d{
+  padding:0 0 .35rem;border-radius:9px 9px 6px 6px;border:1px solid #0d2b3b;
+  background:linear-gradient(90deg,#10384d,#1f5e7a 36%,#0d2d3f);color:#f3ede0;touch-action:manipulation;
+  box-shadow:inset 0 -3px 6px rgba(0,0,0,.28),0 2px 4px -2px rgba(13,33,25,.35);
+  transition:transform .14s cubic-bezier(.2,1.2,.3,1),background .1s,box-shadow .14s,border-color .1s;
+}}
+.tds-p::before{{
+  content:"";position:absolute;top:0;left:0;right:0;height:8px;border-radius:8px 8px 3px 3px;
+  background:linear-gradient(90deg,#a67827,#f0cb75 42%,#9a6d20);
+  border-bottom:1px solid rgba(20,14,4,.35);
+}}
+.tds-p:hover{{border-color:var(--gd)}}
+.tds-p[data-i="0"]{{height:88px}}.tds-p[data-i="1"]{{height:80px}}.tds-p[data-i="2"]{{height:72px}}
+.tds-p[data-i="3"]{{height:65px}}.tds-p[data-i="4"]{{height:58px}}.tds-p[data-i="5"]{{height:52px}}
+.tds-p.hi{{
+  transform:translateY(-4px);border-color:#9b6d1e;
+  background:linear-gradient(90deg,#c48e2c,#f7d98b 40%,#b07b1f);color:#1a1306;
+  box-shadow:0 0 0 2px rgba(243,210,133,.5),0 7px 16px -5px rgba(196,142,44,.65);transition-duration:.03s;
+}}
+.tds-p.hi::before{{background:linear-gradient(90deg,#e0b050,#fff2c2 45%,#cfa042)}}
+.tds-p .n{{font:600 .69rem/1.1 var(--fm)}}.tds-p .k{{font:400 .59rem var(--fm);color:rgba(243,210,133,.82);margin-top:2px}}
+.tds-p.hi .k{{color:rgba(26,19,6,.72)}}
+.tds-bl{{
+  flex:0 0 112px;height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.16rem;
+  border-radius:12px;border:1px solid #a87620;
+  background:linear-gradient(148deg,#fae5ad,#dfb052 52%,#c48d2c);color:#231706;
+  box-shadow:inset 0 1px 0 rgba(255,250,232,.88),inset 0 -2px 5px rgba(110,72,12,.28),0 2px 6px -2px rgba(110,72,12,.38);
+  touch-action:manipulation;transition:transform .14s cubic-bezier(.2,1.2,.3,1),box-shadow .15s;
+}}
+.tds-bl:hover{{border-color:#875b12}}
+.tds-bl.hi{{
+  transform:scale(1.03);background:linear-gradient(148deg,#fff6d6,#f4ca6c 52%,#dca338);border-color:var(--rd);
+  box-shadow:0 0 0 3px rgba(243,210,133,.65),0 10px 20px -6px rgba(196,141,44,.72);transition-duration:.03s;
+}}
+.tds-blt{{font:700 .76rem var(--fm);letter-spacing:.05em}}
+.tds-blh{{font:500 .65rem var(--fm);font-variant-numeric:tabular-nums;opacity:.86}}
+.tds-blk{{font:400 .59rem var(--fm);opacity:.66}}
+.tds-dr{{display:grid;grid-template-columns:repeat(7,1fr);gap:.32rem;margin-bottom:.85rem}}
+.tds-d{{
   display:flex;align-items:center;justify-content:center;gap:.22rem;height:32px;padding:0 .22rem;
-  border-radius:8px;border:1px solid var(--l);background:var(--s);color:var(--is);
+  border-radius:8px;border:1px solid var(--l);background:var(--sf);color:var(--is);
   font-size:.74rem;font-weight:500;touch-action:manipulation;transition:.14s;
-}
-.tds-d:hover{border-color:#b5afa0;color:var(--i)}
-.tds-d kbd{font:400 .61rem var(--fm);opacity:.58}
-.tds-d.hi{background:var(--i);border-color:var(--i);color:#f7f6f1;transform:translateY(1px);transition-duration:.025s}
-.tds-d.hi kbd{opacity:.78}
-.tds-th{display:flex;align-items:center;gap:.6rem;padding-top:.7rem;border-top:1px solid var(--l)}
-.tds-tt{position:relative;flex:1 1 auto;height:7px;border-radius:999px;background:#e6e2d6;overflow:hidden}
-.tds-tf{position:absolute;inset:0;border-radius:999px;background:linear-gradient(90deg,#2f7a4d,#5f8e3d 38%,#c4841c 68%,#c25a38);clip-path:inset(0 100% 0 0);-webkit-clip-path:inset(0 100% 0 0);transition:clip-path .09s linear,-webkit-clip-path .09s linear}
-.tds-tw{position:absolute;top:0;bottom:0;width:1.5px;background:rgba(20,20,19,.32);pointer-events:none}
-.tds-tv{font:400 .7rem var(--fm);font-variant-numeric:tabular-nums;color:var(--g);flex:0 0 auto;min-width:9.2rem;text-align:right}
-.tds-tv.wm{color:var(--a)}.tds-tv.ht{color:var(--c)}
-.tds-cmd{margin-top:.62rem;display:flex;align-items:center;gap:.6rem;background:#191816;color:#f0eee6;border-radius:12px;padding:.55rem .62rem .55rem .9rem;border:1px solid #2b2926}
-.tds-cmd code{flex:1 1 auto;min-width:0;overflow-x:auto;white-space:nowrap;font:400 .73rem var(--fm);color:#ece9df;background:none;border:0;padding:2px 0;scrollbar-width:thin}
-.tds-cp{flex:0 0 auto;font-family:var(--fm)!important;font-size:.71rem;font-weight:600;color:#f7f6f1;background:rgba(240,238,230,.12);border:1px solid rgba(240,238,230,.22);border-radius:8px;padding:.32rem .7rem;transition:.14s}
-.tds-cp:hover{background:rgba(240,238,230,.2)}
-.tds-cp.ok{background:var(--c);border-color:var(--c);color:#fff}
-@media(max-width:640px){
-  .tds-sim{padding:.9rem .85rem;border-radius:15px}
-  .tds-ios{display:block;width:100%}
-  .tds-load{margin-left:0}
-  .tds-tr{flex-wrap:wrap;gap:.5rem .6rem}
-  .tds-pc{flex:1 1 175px}
-  .tds-st{padding:.68rem}
-  .tds-pad{height:106px}
-  .tds-ph{font-size:.75rem;padding:.2rem .52rem;text-align:center}
-  .tds-bl{flex:0 0 84px}.tds-blt{font-size:.7rem}.tds-blh{font-size:.59rem}
-  .tds-dr{grid-template-columns:repeat(4,1fr)}.tds-d kbd{display:none}
-  .tds-tv{min-width:7rem;font-size:.66rem}
-}
-@media(max-width:420px){.tds-seg button{font-size:.72rem;padding:.27rem .46rem}.tds-p .n{font-size:.62rem}}
+}}
+.tds-d:hover{{border-color:#b2a895;color:var(--i)}}
+.tds-d kbd{{font:400 .61rem var(--fm);opacity:.58}}
+.tds-d.hi{{background:var(--p1);border-color:var(--gd);color:#fbf6eb;transform:translateY(1px);transition-duration:.025s}}
+.tds-d.hi kbd{{color:var(--gdh);opacity:.9}}
+.tds-th{{display:flex;align-items:center;gap:.6rem;padding-top:.7rem;border-top:1px solid var(--l)}}
+.tds-tt{{position:relative;flex:1 1 auto;height:7px;border-radius:999px;background:#e4ddd0;overflow:hidden}}
+.tds-tf{{position:absolute;inset:0;border-radius:999px;background:linear-gradient(90deg,#2b7549,#6d943b 38%,#d19628 68%,#b5282c);clip-path:inset(0 100% 0 0);-webkit-clip-path:inset(0 100% 0 0);transition:clip-path .09s linear,-webkit-clip-path .09s linear}}
+.tds-tw{{position:absolute;top:0;bottom:0;width:1.5px;background:rgba(13,33,25,.34);pointer-events:none}}
+.tds-tv{{font:400 .7rem var(--fm);font-variant-numeric:tabular-nums;color:var(--gn);flex:0 0 auto;min-width:9.2rem;text-align:right}}
+.tds-tv.wm{{color:var(--am)}}.tds-tv.ht{{color:var(--rd)}}
+.tds-cmd{{margin-top:.62rem;display:flex;align-items:center;gap:.6rem;background:var(--p0);color:#f3ede0;border-radius:12px;padding:.55rem .62rem .55rem .9rem;border:1px solid rgba(217,169,78,.36)}}
+.tds-cmd code{{flex:1 1 auto;min-width:0;overflow-x:auto;white-space:nowrap;font:400 .73rem var(--fm);color:#f0e8d6;background:none;border:0;padding:2px 0;scrollbar-width:thin}}
+.tds-cp{{flex:0 0 auto;font-family:var(--fm)!important;font-size:.71rem;font-weight:600;color:#fbf6eb;background:rgba(243,210,133,.14);border:1px solid rgba(217,169,78,.38);border-radius:8px;padding:.32rem .7rem;transition:.14s}}
+.tds-cp:hover{{background:rgba(243,210,133,.24)}}
+.tds-cp.ok{{background:var(--rd);border-color:var(--rd);color:#fff}}
+@media(max-width:640px){{
+  .tds-sim{{border-radius:16px}}
+  .tds-hdr{{padding:2.2rem .75rem .78rem}}
+  .tds-ttl{{font-size:1.1rem}}.tds-sp{{width:28px;height:13px}}
+  .tds-badge{{font-size:.6rem;padding:.24rem .62rem;gap:.36rem;max-width:19.5rem;border-radius:12px}}
+  .tds-ios{{display:block}}
+  .tds-st{{padding:1.65rem 1rem 1.25rem}}
+  .tds-hw{{width:min(100%,286px)}}
+  .tds-twl{{width:93%;top:9px;bottom:9px}}
+  .tds-dk{{padding:.8rem .78rem .85rem}}
+  .tds-tr{{flex-wrap:nowrap;gap:.48rem}}
+  .tds-play{{min-width:78px;height:36px;padding:0 .78rem;font-size:.82rem;gap:.3rem}}
+  .tds-pc{{flex:1 1 auto;min-width:0}}
+  .tds-sec{{font-size:.76rem}}.tds-tm{{font-size:.65rem}}
+  .tds-ci{{font-size:.62rem;padding:.3rem .42rem}}
+  .tds-bl{{flex:0 0 82px}}.tds-blt{{font-size:.69rem}}.tds-blh{{font-size:.58rem}}
+  .tds-dr{{grid-template-columns:repeat(4,1fr)}}.tds-d kbd{{display:none}}
+  .tds-tv{{min-width:7rem;font-size:.66rem}}
+}}
+@media(max-width:420px){{.tds-seg button{{font-size:.72rem;padding:.27rem .46rem}}.tds-p .n{{font-size:.62rem}}.tds-pill{{font-size:.77rem;padding:.3rem .66rem}}}}
+@media(prefers-reduced-motion:reduce){{.tds-hdr::before,.tds-hdr::after,.tds-bg,.tds-hw.vb{{animation:none!important}}}}
 """
 
 
@@ -458,14 +749,37 @@ def _widget_markup(include_intro: bool) -> str:
             ("cowbell", "Cowbell", "C"), ("crash", "Crash", "X"),
         )
     )
+    lights = _fairy_lights_svg()
+    sprig_l = _PINE_SPRIG.format(cls="")
+    sprig_r = _PINE_SPRIG.format(cls=" r")
     return _min_html(f"""
 <div class="tds-w" data-tds>
-{intro}<section class="tds-sim" aria-label="Interactive Magic Trackpad audio preview">
-<div class="tds-top">
-<span class="tds-badge"><span class="tds-dot" aria-hidden="true"></span>Browser audio preview · Clone on macOS to vibrate real glass</span>
+{intro}<section class="tds-sim" aria-label="Interactive Holiday Magic Trackpad audio preview">
+<div class="tds-hdr">
+{lights}
+<div class="tds-ttl-r">{sprig_l}<p class="tds-ttl">Holiday Magic Trackpad</p>{sprig_r}</div>
+<div class="tds-sub">
+<span class="tds-badge"><span class="tds-dot" aria-hidden="true"></span><span>Browser audio preview · Clone on macOS to vibrate real glass</span></span>
 <span class="tds-ios">Turn off silent switch on iPhone</span>
 </div>
 <div class="tds-tracks" role="group" aria-label="Track selector">{tbtns}<button type="button" class="tds-pill tds-cust" data-t="c" aria-pressed="false"></button><button type="button" class="tds-pill tds-load" data-a="ld" title="Open presets/silver-bells.json or a custom score JSON locally">Load .json</button><input type="file" accept=".json,application/json" data-f hidden /></div>
+</div>
+<div class="tds-st" data-st data-s="wood">
+<div class="tds-twl" aria-hidden="true"></div>
+<div class="tds-hw" data-hw>
+<div class="tds-shd" aria-hidden="true"></div>
+<div class="tds-cb" aria-hidden="true"><div class="tds-cw"></div><div class="tds-btp"></div><div class="tds-plg"></div></div>
+<div class="tds-pwr" aria-hidden="true"></div>
+<div class="tds-fr"><div class="tds-gk">
+<div class="tds-pad" data-pd role="button" tabindex="0" aria-label="Virtual Apple Magic Trackpad. Tap to play notes; hold while playing to mute.">
+<div class="tds-rs" data-rs aria-hidden="true"></div>
+<span class="tds-ph" data-ph>Tap glass · Hold to mute</span>
+<div class="tds-ov" aria-hidden="true"><span class="tds-fg" data-f1 style="left:46%;top:54%"></span><span class="tds-fg r" data-f2 style="left:54%;top:49%"></span><span class="tds-dp">DAMPED · fingers on glass</span></div>
+</div>
+</div></div>
+</div>
+</div>
+<div class="tds-dk">
 <div class="tds-err" data-er role="alert"></div>
 <div class="tds-tr">
 <button type="button" class="tds-play" data-a="pl" aria-label="Play"><svg viewBox="0 0 12 14" aria-hidden="true" data-ip><path d="M1 1.2v11.6L11 7z"/></svg><svg viewBox="0 0 12 12" aria-hidden="true" data-is style="display:none"><rect x="1.5" y="1.5" width="9" height="9" rx="1.4"/></svg><span data-pl>Play</span></button>
@@ -474,14 +788,6 @@ def _widget_markup(include_intro: bool) -> str:
 <div class="tds-bh" data-bh role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="tds-bar"><div class="tds-bf" data-bf></div><div class="tds-bt" data-bt></div></div></div>
 </div>
 <button type="button" class="tds-ci" data-a="ci" aria-pressed="false" title="Include 1-bar rimshot count-in">Count-in</button>
-</div>
-<div class="tds-st" data-st data-s="wood">
-<div class="tds-pad" data-pd role="button" tabindex="0" aria-label="Virtual Magic Trackpad. Tap to play notes; hold while playing to mute.">
-<span class="tds-z tds-zt">Bells</span><span class="tds-zm" aria-hidden="true"></span><span class="tds-z tds-zb">PVC pipes</span>
-<div class="tds-rs" data-rs aria-hidden="true"></div>
-<span class="tds-ph" data-ph>Tap glass to play · Hold while playing to mute</span>
-<div class="tds-ov" aria-hidden="true"><span class="tds-fg" data-f1 style="left:46%;top:54%"></span><span class="tds-fg" data-f2 style="left:54%;top:49%"></span><span class="tds-dp">DAMPED (fingers on glass)</span></div>
-</div>
 </div>
 <div class="tds-ctrls">
 <div class="tds-cg"><span class="tds-lb">Surface</span><div class="tds-seg" role="group" aria-label="Desk surface"><button type="button" data-sb="wood" aria-pressed="true" title="Resonant ~950 Hz Force Touch boost, roll-off below 150 Hz">Bare Wood</button><button type="button" data-sb="towel" aria-pressed="false" title="Muffled ~700 Hz low-pass, -10 dB gain">Folded Towel</button><button type="button" data-sb="air" aria-pressed="false" title="Thin midrange bandpass, -16 dB gain">Mid-Air</button></div></div>
@@ -492,6 +798,7 @@ def _widget_markup(include_intro: bool) -> str:
 <div class="tds-dr">{drums}</div>
 </div>
 <div class="tds-th" title="Rolling 5-second actuator load: mean(level^2) against the Issue #15 safety cap"><span class="tds-lb">5s thermal</span><div class="tds-tt"><div class="tds-tf" data-tf></div><div class="tds-tw" data-tw style="left:63.6%" title="Warn threshold (0.35)"></div></div><span class="tds-tv" data-tv>0.00 / 0.55 · cool</span></div>
+</div>
 </section>
 <div class="tds-cmd"><code data-cm>{html.escape(CLONE_CMD)}</code><button type="button" class="tds-cp" data-a="cp">Copy</button></div>
 </div>
@@ -884,7 +1191,9 @@ function init(rt) {
   const bh = $("[data-bh]"), bf = $("[data-bf]"), bt = $("[data-bt]"), pb = $('[data-a="pl"]');
   const pl = $("[data-pl]"), ip = $("[data-ip]"), is = $("[data-is]"), st = $("[data-st]");
   const pd = $("[data-pd]"), rs = $("[data-rs]"), ph = $("[data-ph]"), f1 = $("[data-f1]"), f2 = $("[data-f2]");
+  const lt = $("[data-lt]"), hw = $("[data-hw]");
   const bhz = $("[data-bhz]"), tf = $("[data-tf]"), tw = $("[data-tw]"), tv = $("[data-tv]");
+  let ltTm = null;
 
   const err = (m) => { er.textContent = m || ""; er.classList.toggle("on", !!m); };
   const flash = (v, hz) => {
@@ -892,14 +1201,25 @@ function init(rt) {
     const e = btns.get(k);
     if (e) { e.classList.add("hi"); clearTimeout(htm.get(k)); htm.set(k, setTimeout(() => e.classList.remove("hi"), 125)); }
     if (v === "bell" && hz) bhz.textContent = hzN(hz) + " · " + Math.round(hz) + " Hz";
+    if (!au.dm && lt && (v === "bell" || v === "kick" || v === "sub_kick" || v === "snare" || v === "crash")) {
+      lt.classList.add("pls");
+      if (v === "bell") lt.classList.add("bgl");
+      clearTimeout(ltTm);
+      ltTm = setTimeout(() => lt.classList.remove("pls", "bgl"), 150);
+    }
+    if (!au.dm && hw && st.dataset.s === "wood" && (v === "kick" || v === "sub_kick" || v === "snare" || v === "crash" || v === "bell")) {
+      hw.classList.remove("vb");
+      void hw.offsetWidth;
+      hw.classList.add("vb");
+    }
   };
-  const rip = (x, y, sf) => {
+  const rip = (x, y, sf, gd) => {
     const now = performance.now();
     if (sf && now - lRp < 95) return;
     if (sf) lRp = now;
     if (rs.childElementCount > 10) rs.firstElementChild.remove();
     const d = document.createElement("span");
-    d.className = sf ? "tds-r sf" : "tds-r";
+    d.className = "tds-r" + (gd ? " gd" : "") + (sf ? " sf" : "");
     d.style.left = x + "%"; d.style.top = y + "%";
     d.addEventListener("animationend", () => d.remove(), { once: true });
     rs.appendChild(d);
@@ -965,7 +1285,7 @@ function init(rt) {
         if (!au.dm && (ev.v === "bell" || ev.v.startsWith("pvc_") || ev.v === "crash" || (ev.v === "kick" && ev.vel > 0.8))) {
           const x = ev.v === "bell" ? 20 + ((ev.hz || 466) - 380) / 500 * 62 : ev.v.startsWith("pvc_") ? 15 + (parseInt(ev.v.slice(4), 10) - 1) * 14 : 50 + (rng(ev.id, 3, 1) - 0.5) * 40;
           const y = ev.v === "bell" ? 28 + rng(ev.id, 5, 2) * 18 : ev.v.startsWith("pvc_") ? 62 + rng(ev.id, 7, 2) * 18 : 50;
-          rip(clamp(x, 10, 90), clamp(y, 16, 84), true);
+          rip(clamp(x, 10, 90), clamp(y, 16, 84), true, ev.v === "bell");
         }
       }, Math.max(0, (tp - now) * 1000));
     }
@@ -991,7 +1311,7 @@ function init(rt) {
     pb.setAttribute("aria-label", on ? "Stop" : "Play");
     ip.style.display = on ? "none" : "block";
     is.style.display = on ? "block" : "none";
-    ph.textContent = on ? "Hold anywhere on glass to mute" : "Tap glass to play · Hold while playing to mute";
+    ph.textContent = on ? "Hold glass to mute" : "Tap glass · Hold to mute";
   };
   const start = (from) => {
     const c = au.up();
@@ -1078,13 +1398,13 @@ function init(rt) {
     f1.style.left = clamp(x - 3.2, 12, 82) + "%"; f1.style.top = clamp(y + 2, 22, 80) + "%";
     f2.style.left = clamp(x + 3.2, 18, 88) + "%"; f2.style.top = clamp(y - 3, 20, 78) + "%";
   };
-  const dampOn = (x, y) => { posFg(x, y); pd.classList.add("dm"); au.setDamp(true); };
-  const dampOff = () => { pdDn = false; clearTimeout(pdTm); pdTm = null; pd.classList.remove("dm"); au.setDamp(false); };
+  const dampOn = (x, y) => { posFg(x, y); pd.classList.add("dm"); if (lt) lt.classList.add("dm"); au.setDamp(true); };
+  const dampOff = () => { pdDn = false; clearTimeout(pdTm); pdTm = null; pd.classList.remove("dm"); if (lt) lt.classList.remove("dm"); au.setDamp(false); };
   pd.addEventListener("pointerdown", (e) => {
     e.preventDefault(); au.up(); pdDn = true;
     try { pd.setPointerCapture(e.pointerId); } catch (_) {}
     const r = pd.getBoundingClientRect(), x = clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1), y = clamp((e.clientY - r.top) / Math.max(1, r.height), 0, 1);
-    rip(x * 100, y * 100, false);
+    rip(x * 100, y * 100, false, !play && y < 0.5);
     if (play) dampOn(x * 100, y * 100);
     else {
       if (y < 0.5) manual("bell", sc.bs[Math.min(sc.bs.length - 1, Math.floor(x * sc.bs.length))]);
@@ -1098,7 +1418,7 @@ function init(rt) {
     posFg(clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1) * 100, clamp((e.clientY - r.top) / Math.max(1, r.height), 0, 1) * 100);
   });
   ["pointerup","pointerleave","pointercancel","lostpointercapture"].forEach((ev) => pd.addEventListener(ev, dampOff));
-  pd.addEventListener("keydown", (e) => { if (!e.repeat && e.key === "Enter") { e.preventDefault(); if (play) dampOn(50, 52); else { rip(50, 35, false); manual("bell"); } } });
+  pd.addEventListener("keydown", (e) => { if (!e.repeat && e.key === "Enter") { e.preventDefault(); if (play) dampOn(50, 52); else { rip(50, 35, false, true); manual("bell"); } } });
   pd.addEventListener("keyup", (e) => { if (e.key === "Enter") dampOff(); });
 
   $$("[data-v]").forEach((b) => {
@@ -1139,27 +1459,47 @@ def _build_widget_js(bundle: dict[str, Any]) -> str:
 def render_demo_html(widget_css: str, widget_js: str) -> str:
     favicon = (
         "data:image/svg+xml,"
-        "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
-        "%3Crect width='32' height='32' rx='8' fill='%23141413'/%3E"
-        "%3Crect x='5' y='8' width='22' height='16' rx='4' fill='%23f0eee6'/%3E"
-        "%3Ccircle cx='16' cy='16' r='3.2' fill='%23c25a38'/%3E%3C/svg%3E"
+        "%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E"
+        "%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%23132e24'/%3E"
+        "%3Crect%20x='5'%20y='8'%20width='22'%20height='16'%20rx='3.5'%20fill='%23f4f6f8'%20stroke='%23c4cad2'%20stroke-width='1.2'/%3E"
+        "%3Ccircle%20cx='16'%20cy='16'%20r='3'%20fill='%23d9a94e'/%3E%3C/svg%3E"
     )
     shell_css = _min_css("""
-      :root{--bone:#f0eee6;--ink:#141413;--ink-soft:#3d3a34;--ink-faint:#615c52;--ink-line:#dad6c9;--clay:#c25a38;
-        --sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+      :root{--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
         --display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
         --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
       *{box-sizing:border-box}
-      body{margin:0;background:var(--bone);color:var(--ink);font-family:var(--sans);font-weight:300;line-height:1.65;-webkit-font-smoothing:antialiased}
-      .wrap{max-width:44rem;margin:0 auto;padding:3.25rem 1.35rem 4.5rem}
-      .eyebrow{font-family:var(--mono);font-size:.74rem;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:.75rem}
-      h1{font-family:var(--display);font-weight:700;font-size:2.1rem;line-height:1.16;margin:0 0 .7rem}
-      .lede{font-size:1.06rem;color:var(--ink-soft);margin:0 0 .9rem}
-      .nav-links{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;font-size:.9rem;margin-bottom:.5rem}
-      a{color:var(--clay);text-decoration-thickness:1px;text-underline-offset:2px}
-      .keys-note{font-family:var(--mono);font-size:.73rem;color:var(--ink-faint);margin:.9rem 0 0}
-      footer{margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--ink-line);font-size:.86rem;color:var(--ink-faint);display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem}
-      @media(max-width:600px){.wrap{padding:2.1rem 1rem 3.2rem}h1{font-size:1.65rem}}
+      body{margin:0;min-height:100vh;color:#fbf6eb;font-family:var(--sans);font-weight:300;line-height:1.65;-webkit-font-smoothing:antialiased;
+        background:radial-gradient(ellipse 80% 50% at 50% 16%,rgba(232,188,100,.15),transparent 62%),
+          radial-gradient(ellipse 60% 45% at 50% 78%,rgba(168,36,40,.08),transparent 65%),
+          linear-gradient(180deg,#091812,#112920 48%,#091711);
+        overflow-x:hidden;}
+      .snow,.snow::after{content:"";position:fixed;inset:-160px 0 0;pointer-events:none;z-index:0;background-repeat:repeat}
+      .snow{background-image:
+        radial-gradient(2.2px 2.2px at 42px 34px,rgba(255,250,240,.52),transparent 72%),
+        radial-gradient(1.7px 1.7px at 148px 82px,rgba(255,248,232,.4),transparent 72%),
+        radial-gradient(2.4px 2.4px at 264px 48px,rgba(255,250,240,.46),transparent 72%),
+        radial-gradient(1.6px 1.6px at 96px 136px,rgba(255,248,232,.36),transparent 72%),
+        radial-gradient(2px 2px at 218px 148px,rgba(255,250,240,.48),transparent 72%);
+        background-size:300px 180px;animation:snow-f 19s linear infinite}
+      .snow::after{background-image:
+        radial-gradient(3.2px 3.2px at 78px 66px,rgba(255,250,240,.34),transparent 72%),
+        radial-gradient(2.4px 2.4px at 244px 118px,rgba(243,210,133,.32),transparent 72%),
+        radial-gradient(2.8px 2.8px at 332px 28px,rgba(255,250,240,.3),transparent 72%);
+        background-size:380px 220px;animation:snow-f 29s linear infinite}
+      @keyframes snow-f{0%{transform:translateY(0)}100%{transform:translateY(180px)}}
+      .wrap{position:relative;z-index:1;max-width:44rem;margin:0 auto;padding:1.45rem 1.35rem 2.4rem}
+      body .tds-w{margin:.9rem 0 0}
+      .eyebrow{font-family:var(--mono);font-size:.73rem;letter-spacing:.12em;text-transform:uppercase;color:#e6c274;margin-bottom:.6rem}
+      h1{font-family:var(--display);font-weight:700;font-size:2.05rem;line-height:1.15;margin:0 0 .6rem;color:#fbf6eb;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+      .lede{font-size:1.02rem;color:#dcd4c3;margin:0 0 .8rem}
+      .nav-links{display:flex;flex-wrap:wrap;gap:.45rem 1.2rem;font-size:.89rem;margin-bottom:.35rem}
+      a{color:#f0cb7d;text-decoration-thickness:1px;text-underline-offset:2px}
+      a:hover{color:#fae2a8}
+      .keys-note{font-family:var(--mono);font-size:.72rem;color:rgba(224,214,192,.78);margin:.85rem 0 0;text-align:center}
+      footer{margin-top:2.4rem;padding-top:1.3rem;border-top:1px solid rgba(217,169,78,.28);font-size:.84rem;color:rgba(220,210,188,.76);display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem}
+      @media(max-width:600px){.wrap{padding:1.75rem .9rem 2.8rem}h1{font-size:1.58rem}}
+      @media(prefers-reduced-motion:reduce){.snow,.snow::after{animation:none!important}}
     """)
     markup = _widget_markup(include_intro=False)
     return f"""<!doctype html>
@@ -1169,14 +1509,15 @@ def render_demo_html(widget_css: str, widget_js: str) -> str:
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" type="image/svg+xml" href="{favicon}" />
-<title>Magic Trackpad Drum &amp; Bell Simulator · trackpad-drum-solo</title>
+<title>Holiday Magic Trackpad Simulator · trackpad-drum-solo</title>
 <meta name="description" content="Zero-backend Web Audio preview of trackpad-drum-solo: 19-voice Force Touch synthesis, bare-wood vs. folded-towel switch, and hold-to-mute glass." />
 <style>{shell_css}{widget_css}</style>
 </head>
 <body data-tds-standalone="1">
+<div class="snow" aria-hidden="true"></div>
 <main class="wrap">
-<div class="eyebrow">Interactive Preview · trackpad-drum-solo</div>
-<h1>Magic Trackpad Drum &amp; Bell Simulator</h1>
+<div class="eyebrow">Christmas Eve Preview · trackpad-drum-solo</div>
+<h1>Holiday Magic Trackpad Simulator</h1>
 <p class="lede">Hear the 19-voice Force Touch glass synth right in your browser, flip between bare wood and a folded towel, and press the glass while playing to mute it with your fingers.</p>
 <div class="nav-links">
 <a href="https://nicklosier.com/trackpad-drum-solo/">Read the 3-minute write-up</a>
