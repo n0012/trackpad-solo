@@ -2,7 +2,7 @@
 """Build the zero-backend, self-contained Web Audio Magic Trackpad simulator.
 
 Deterministic, stdlib-only Python 3.11+ generator that:
-  1. Reads the three allow-listed public-domain/original preset JSONs plus
+  1. Reads the four allow-listed public-domain/original preset JSONs plus
      presets/default_glass_profile.json (never bundles silver-bells.json).
   2. Writes docs/demo.html (standalone GitHub Pages-ready interactive demo).
   3. Injects the exact same self-contained widget into docs/nicklosier-blog.html
@@ -44,6 +44,7 @@ CLONE_CMD = (
 EMBEDDED_PRESETS: tuple[tuple[str, str], ...] = (
     ("carol-of-the-bells", "Carol of the Bells"),
     ("jingle-bells", "Jingle Bells"),
+    ("we-wish-you-a-merry-christmas", "We Wish You"),
     ("blue-man-glass", "PVC on Glass"),
 )
 
@@ -61,11 +62,13 @@ RUDIMENT_INDEX = {r: i for i, r in enumerate(RUDIMENT_IDS)}
 BELL_MOTIFS: dict[str, list[float]] = {
     "carol-of-the-bells": [466.16, 440, 466.16, 392, 587.33, 523.25, 587.33, 466.16, 783.99],
     "jingle-bells": [659.25, 659.25, 659.25, 659.25, 659.25, 659.25, 659.25, 783.99, 523.25, 587.33, 659.25],
+    "we-wish-you-a-merry-christmas": [392, 523.25, 523.25, 587.33, 523.25, 493.88, 440, 440, 587.33, 587.33, 659.25, 587.33, 523.25, 493.88],
     "blue-man-glass": [587.33, 698.46, 783.99, 880, 1046.5, 1174.66],
 }
 BELL_SCALES: dict[str, list[float]] = {
     "carol-of-the-bells": [392, 440, 466.16, 523.25, 587.33, 622.25, 698.46, 783.99],
     "jingle-bells": [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5],
+    "we-wish-you-a-merry-christmas": [392, 440, 493.88, 523.25, 587.33, 659.25, 698.46, 783.99],
     "blue-man-glass": [587.33, 698.46, 783.99, 880, 1046.5, 1174.66, 1396.91, 1567.98],
 }
 
@@ -731,8 +734,10 @@ def _widget_markup(include_intro: bool) -> str:
     )
     tbtns = "".join(
         f'<button type="button" class="tds-pill{" on" if i == 0 else ""}" '
-        f'data-t="{i}" aria-pressed="{"true" if i == 0 else "false"}">{label}</button>'
-        for i, (_, label) in enumerate(EMBEDDED_PRESETS)
+        f'data-t="{i}" aria-pressed="{"true" if i == 0 else "false"}"'
+        f'{" title=\"We Wish You a Merry Christmas (Handbell Choir)\"" if slug == "we-wish-you-a-merry-christmas" else ""}>'
+        f"{label}</button>"
+        for i, (slug, label) in enumerate(EMBEDDED_PRESETS)
     )
     pipes = "".join(
         f'<button type="button" class="tds-p" data-v="pvc_{i + 1}" data-i="{i}" '

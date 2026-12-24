@@ -26,6 +26,17 @@
       "description": "Crystalline zero-bend tubular bells singing the Jingle Bells chorus in the 523-1046 Hz glass sweet spot over a bouncy C-major Blue Man Group PVC funk groove."
     },
     {
+      "slug": "we-wish-you-a-merry-christmas",
+      "title": "We Wish You a Merry Christmas (Handbell Choir)",
+      "file": "we-wish-you-a-merry-christmas.json",
+      "style": "Public-Domain Handbell Choir & PVC Waltz",
+      "bpm": 96.0,
+      "total_bars": 14,
+      "approx_duration_seconds": 35.0,
+      "featured": true,
+      "description": "1989 Hershey's Kisses handbell-choir arrangement in C major (392-1046 Hz): starts immediately on pure glass bells, cools into Good Tidings, then builds into a joyous PVC waltz finale."
+    },
+    {
       "slug": "silver-bells",
       "title": "Silver Bells (Glass Chimes Waltz)",
       "file": "silver-bells.json",

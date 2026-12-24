@@ -11,7 +11,7 @@
 
 > **Hardware testing note:** Live haptic playback so far has been tested on an **Apple Silicon Mac with a USB-C connected external Magic Trackpad (`--external`)** sitting bare on a wooden desk. Built-in MacBook Pro Force Touch support (`4 ms` SPI) and `calibrate` compile cleanly into the same binary and are ready to run on any Force Touch MacBook.
 
-> **Interactive browser demo (no Mac needed):** Open [`docs/demo.html`](docs/demo.html) locally (rebuilt via `python3 tools/build_web_demo.py`, embedded in [`docs/nicklosier-blog.html`](docs/nicklosier-blog.html), and live at [nicklosier.com/trackpad-drum-solo](https://nicklosier.com/trackpad-drum-solo) once published) for a zero-dependency Web Audio preview of `Carol of the Bells`, `Jingle Bells`, and `PVC on Glass` — including the bare-wood/towel/mid-air surface switch, hold-to-mute glass pad, live 5s thermal bar, and a local `Load .json` button for `presets/silver-bells.json` or custom AGY scores.
+> **Interactive browser demo (no Mac needed):** Open [`docs/demo.html`](docs/demo.html) locally (rebuilt via `python3 tools/build_web_demo.py`, embedded in [`docs/nicklosier-blog.html`](docs/nicklosier-blog.html), and live at [nicklosier.com/trackpad-drum-solo](https://nicklosier.com/trackpad-drum-solo) once published) for a zero-dependency Web Audio preview of `Carol of the Bells`, `Jingle Bells`, `We Wish You a Merry Christmas`, and `PVC on Glass` — including the bare-wood/towel/mid-air surface switch, hold-to-mute glass pad, live 5s thermal bar, and a local `Load .json` button for `presets/silver-bells.json` or custom AGY scores.
 
 ---
 
@@ -132,12 +132,13 @@ That acoustic twin enables a **closed multimodal loop** with Antigravity (`agy`)
 
 ## Included presets & 19-voice kit
 
-Four curated presets ship in `presets/` (indexed in `presets/_manifest.json`; run `./trackpad-drum-solo list` to browse them) — focused strictly on the sounds that shine on vibrating glass: three holiday glass-bell classics plus an original Blue Man Group PVC & linear funk showcase:
+Five curated presets ship in `presets/` (indexed in `presets/_manifest.json`; run `./trackpad-drum-solo list` to browse them) — focused strictly on the sounds that shine on vibrating glass: four holiday glass-bell classics plus an original Blue Man Group PVC & linear funk showcase:
 
 | Slug (`play <slug>`) | File | Tempo & Length | Vibe |
 |---|---|---|---|
 | `carol-of-the-bells` *(default / `demo`)* | `presets/carol-of-the-bells.json` | 120 BPM · ~42s | Blue Man Group × TSO glass bells (`Bb4–A4–Bb4–G4` ostinato) + descending PVC bass + pounding tom build (public domain) |
 | `jingle-bells` | `presets/jingle-bells.json` | 132 BPM · ~38s | Crystalline `523–880 Hz` sleigh bells + Blue Man Group funky PVC bass & drum groove (public domain) |
+| `we-wish-you-a-merry-christmas` | `presets/we-wish-you-a-merry-christmas.json` | 96 BPM (3/4 handbell waltz) · 35s | C-major handbell-choir arrangement (`392–1,046 Hz`, zero intro, 89 bells) opening on pure glass bells → *Good Tidings* music-box bridge → joyous PVC waltz finale (public domain) |
 | `silver-bells` | `presets/silver-bells.json` | 90 BPM (3/4 waltz) · ~51s | 95 crystalline F-major glass-bell hits (`440–1,046 Hz`) singing the verse and echo-answer chorus over a warm Blue Man Group PVC waltz bass (`oom-pah-pah`) |
 | `blue-man-glass` | `presets/blue-man-glass.json` | 124 BPM · ~48s | 4-act Blue Man Group PVC-pipe + linear funk solo: Pipe Check & Pocket → PVC Call & Response → Breakdown Cooldown → Linear Rudiment & Pipe Climax + sharp crash choke |
 
@@ -190,6 +191,7 @@ Set your MacBook bare on a hard wooden desk, keep your hands off it, and run:
 # Quick short-slug runs on an external Magic Trackpad 2+ (drop --external for built-in MBP trackpad)
 ./trackpad-drum-solo play carol-of-the-bells --external
 ./trackpad-drum-solo play jingle-bells --external
+./trackpad-drum-solo play we-wish-you-a-merry-christmas --external
 ./trackpad-drum-solo play silver-bells --external
 ./trackpad-drum-solo play blue-man-glass --external
 

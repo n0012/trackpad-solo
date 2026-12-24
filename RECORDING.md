@@ -95,9 +95,10 @@ For the strongest single-take proof that nothing is dubbed in post, combine a su
 
 ```bash
 # Public-domain Holiday Glass Bells takes (cleanest for public social videos)
-./trackpad-drum-solo play carol-of-the-bells --external --no-voice --slate 5 --require-muted
-./trackpad-drum-solo play carol-of-the-bells --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
-./trackpad-drum-solo play jingle-bells       --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
+./trackpad-drum-solo play carol-of-the-bells            --external --no-voice --slate 5 --require-muted
+./trackpad-drum-solo play carol-of-the-bells            --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
+./trackpad-drum-solo play jingle-bells                  --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
+./trackpad-drum-solo play we-wish-you-a-merry-christmas --external --max-amp 0.75 --slate 5 --sync-clap --require-muted
 
 # Optional alternate / local encore: Silver Bells
 ./trackpad-drum-solo play silver-bells       --external --no-voice --slate 5 --require-muted
@@ -133,7 +134,7 @@ Live playback locks to `mach_absolute_time()` wall clock and adapts slice spacin
 ### Thermal etiquette between takes
 - **Wait 60–90 seconds between full live takes** so the Taptic Engine coil cools completely.
 - **Do not loop live haptic runs back-to-back** (see `os6/nospeaker` Issue #15). The 5-second rolling thermal governor protects against intra-solo spikes, and a brief pause between takes protects against cumulative heat.
-- Watch the live thermal bar in the TUI: all 4 curated presets stay green (`< 0.35`, well under the `0.55` cap) with zero hard clamping.
+- Watch the live thermal bar in the TUI: all 5 curated presets stay green (`< 0.35`, well under the `0.55` cap) with zero hard clamping.
 
 ---
 

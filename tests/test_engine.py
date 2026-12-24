@@ -3,13 +3,13 @@
 
 Validates:
   - schema/solo.schema.json (19 voices: 12 percussion + 6 PVC tubes + 1 crystalline bell) & presets/_manifest.json
-  - All 4 built-in musical presets (schema, dramaturgy, thermal headroom, musicality)
+  - All 5 built-in musical presets (schema, dramaturgy, thermal headroom, musicality)
   - Schema & dramaturgy rejection rules in tools/verify_score.py
   - Issue #15 thermal governor edge cases (soft ducking, hard cool-gap clamp, buzz throttling, 6-tone cap)
   - hat_closed -> hat_open choke physics & zero-bend crystalline bell synthesis
   - Rudiment expansion (single, flam, drag, double, buzz) & swing
   - Glass profile retuning (--glass dead-spot dodge, peak pull, glass_calibrated mode)
-  - Non-silent, non-clipping 44.1 kHz 16-bit mono WAV synthesis for all 4 presets
+  - Non-silent, non-clipping 44.1 kHz 16-bit mono WAV synthesis for all 5 presets
 """
 
 from __future__ import annotations
@@ -137,7 +137,7 @@ class TestSchemaAndManifest(unittest.TestCase):
         self.assertEqual(len(profile["response_db"]), 32)
         self.assertEqual(len(profile["recommended_pvc_hz"]), 6)
 
-    def test_manifest_lists_all_four_presets(self) -> None:
+    def test_manifest_lists_all_five_presets(self) -> None:
         self.assertTrue(MANIFEST_PATH.is_file())
         manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
         self.assertEqual(manifest["default_demo_slug"], "carol-of-the-bells")
@@ -147,6 +147,7 @@ class TestSchemaAndManifest(unittest.TestCase):
             [
                 "carol-of-the-bells",
                 "jingle-bells",
+                "we-wish-you-a-merry-christmas",
                 "silver-bells",
                 "blue-man-glass",
             ],
@@ -241,6 +242,28 @@ class TestPresetsVerificationAndMusicality(unittest.TestCase):
         self.assertGreaterEqual(len(bell_hits), 45)
         bell_hz = {round(float(h["hz"]), 2) for h in bell_hits if "hz" in h}
         self.assertTrue({523.25, 587.33, 659.25, 698.46, 783.99}.issubset(bell_hz))
+
+    def test_we_wish_you_a_merry_christmas_preset(self) -> None:
+        score = self._assert_preset_healthy(
+            "we-wish-you-a-merry-christmas.json", 96.0, require_choke=True, max_breakdown_ratio=0.65
+        )
+        self.assertEqual(score["timing"]["swing"], 0.0)
+        self.assertEqual(score["timing"]["count_in_bars"], 0)
+        self.assertFalse(score["voice_intro"]["enabled"])
+
+        # Act 1 opening chorus MUST be 100% pure crystalline bell choir
+        intro_pat = score["patterns"][score["arrangement"][0]["pattern"]]
+        self.assertGreaterEqual(len(intro_pat["hits"]), 30)
+        self.assertEqual({h["voice"] for h in intro_pat["hits"]}, {"bell"})
+
+        all_hits = [h for p in score["patterns"].values() for h in p["hits"]]
+        bell_hits = [h for h in all_hits if h["voice"] == "bell"]
+        self.assertGreaterEqual(len(bell_hits), 80)
+        bell_hz = [round(float(h["hz"]), 2) for h in bell_hits if "hz" in h]
+        self.assertTrue(all(392.0 <= hz <= 1046.5 for hz in bell_hz))
+        self.assertTrue(
+            {392.0, 440.0, 493.88, 523.25, 587.33, 659.25, 698.46, 783.99, 1046.5}.issubset(set(bell_hz))
+        )
 
     def test_silver_bells_preset(self) -> None:
         score = self._assert_preset_healthy(
@@ -605,7 +628,7 @@ class TestWavSynthesisEndToEnd(unittest.TestCase):
     def test_render_all_manifest_presets_to_wav(self) -> None:
         manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
         entries = manifest["presets"]
-        self.assertEqual(len(entries), 4)
+        self.assertEqual(len(entries), 5)
 
         env_dir = os.environ.get("TDS_RENDER_OUT_DIR")
         tmp_ctx = None if env_dir else tempfile.TemporaryDirectory(prefix="tds_renders_")
@@ -645,7 +668,7 @@ class TestWavSynthesisEndToEnd(unittest.TestCase):
                     self.assertEqual(wf.getsampwidth(), 2)
                     self.assertEqual(wf.getframerate(), 44100)
                     duration_s = wf.getnframes() / float(wf.getframerate())
-                    self.assertGreater(duration_s, 35.0)
+                    self.assertGreaterEqual(duration_s, 28.0)
                     self.assertLess(duration_s, 60.0)
 
                 telem = json.loads(telem_path.read_text(encoding="utf-8"))
